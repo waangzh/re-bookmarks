@@ -22,9 +22,9 @@ flowchart LR
     Services -->|元数据和链接检测请求| Sites["书签对应的网站"]
 ```
 
-- Sidebar、Options 和 Popup 是三个独立的 HTML 构建入口，共用 React 应用和 `HashRouter`。两份清单都把工具栏按钮接到侧栏行为，Popup 仍参与构建。页面和后台各有自己的运行上下文，同一个服务模块可以被不同上下文分别加载。入口见 [App.tsx](src/app/App.tsx)、[Vite 配置](vite.config.ts) 和 [后台入口](src/background/index.ts)。
-- 两种目标使用同一份后台源码。后台在模块顶层注册书签事件和 `runtime.onMessage`，它生成或清理待处理推荐、维护 badge、配置侧栏行为，并将预览和链接检测消息交给对应服务。浏览器可以停止空闲后台，任务状态应从持久化记录读取。相关实现见 [后台入口](src/background/index.ts) 和 [预览任务](src/app/services/previewTask.ts)。平台细节见 [Chrome 后台生命周期](https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/lifecycle) 和 [MDN 跨浏览器指南](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Build_a_cross_browser_extension)。
-- 浏览器书签树是书签位置、标题和 URL 的事实来源。`chrome.storage.local` 存储扩展自身的数据，包括设置、保护规则、预览任务、推荐、报告、备份和印象索引。Zustand 聚合当前页面使用的状态，每个页面有独立实例。需要跨页面同步的流程重新读取持久化状态，部分页面通过 `chrome.storage.onChanged` 触发更新。见 [storage.ts](src/app/services/storage.ts)、[useAppStore.ts](src/app/store/useAppStore.ts)、[Preview.tsx](src/app/components/Preview.tsx) 和 [Recommendations.tsx](src/app/components/Recommendations.tsx)。
+- Popup、Sidebar 和 Options 是三个独立的 HTML 构建入口，共用 React 应用和 `HashRouter`。Chromium 与 Firefox 的工具栏按钮均打开 Popup。侧栏保留独立的原生入口，Chromium 也支持从 Popup 打开侧栏。页面和后台各有自己的运行上下文，同一个服务模块可以被不同上下文分别加载。入口见 [App.tsx](src/app/App.tsx)、[Vite 配置](vite.config.ts)、[Chromium 清单](manifest.json)、[Firefox 清单](manifests/firefox.json) 和 [后台入口](src/background/index.ts)。
+- 两种目标使用同一份后台源码。后台在模块顶层注册书签事件和 `runtime.onMessage`，生成或清理待处理推荐、维护 badge、处理 Chromium 侧栏，并将预览和链接检测消息交给对应服务。浏览器可以停止空闲后台，任务状态从持久化记录读取。见 [后台入口](src/background/index.ts)和[预览任务](src/app/services/previewTask.ts)。
+- 浏览器书签树是书签位置、标题和 URL 的事实来源。`chrome.storage.local` 存储设置、保护规则、预览任务、推荐、报告、备份和印象索引。Zustand 聚合页面共享数据，每个页面有独立实例。输入、选中、展开等临时状态可留在组件。跨页面同步重新读取持久化状态，必要时通过 `chrome.storage.onChanged` 触发。见 [storage.ts](src/app/services/storage.ts)、[useAppStore.ts](src/app/store/useAppStore.ts)、[Preview.tsx](src/app/components/Preview.tsx) 和 [Recommendations.tsx](src/app/components/Recommendations.tsx)。
 
 ## 模块职责与依赖方向
 
@@ -54,11 +54,12 @@ flowchart LR
 - 新增书签时，后台调用 `createPendingRecommendation`，将结果留在推荐队列。接受推荐时，`acceptRecommendations` 将批准项转换成移动计划并复用 `executeMovePlans`。见 [后台入口](src/background/index.ts) 和 [recommendations.ts](src/app/services/recommendations.ts)。
 - 链接检测由用户启动，经 `bookmarkTasks` 发送后台消息并保存扫描报告。网络检测结果供用户判断，删除由页面另行确认。重复项和失效项的批量删除有各自的备份入口，单项管理操作沿用 `ManageBookmarks` 的现有编排。见 [bookmarkTasks.ts](src/app/services/bookmarkTasks.ts) 和 [ManageBookmarks.tsx](src/app/components/ManageBookmarks.tsx)。
 
-## 必须保留的边界
+## 扩展安全边界
 
-- **用户确认与写入**。AI 建议只有经过审核才能成为可执行操作。新批量写入先展示范围、取得确认并等待备份保存成功。执行时重新检查当前对象和白名单。浏览器书签 API 按项写入，批次可能部分成功。恢复备份另有恢复前保护点和受保护对象的显式处理。见 [organizer.ts](src/app/services/organizer.ts)、[whitelist.ts](src/app/services/whitelist.ts) 和 [backups.ts](src/app/services/backups.ts)。
-- **网络与隐私**。AI 入参中的合法 URL 默认去掉 query 和 hash，仅开启 `sendFullUrl` 时发送完整 URL。网页元数据和链接检测请求访问实际书签地址，属于独立的网络边界。API Key 存于扩展本地设置，并用于 Provider 请求认证。浏览历史权限按需申请，访问记录仅用于本地常访问统计。见 [rules.ts](src/app/services/rules.ts)、[pageMetadata.ts](src/app/services/pageMetadata.ts)、[history.ts](src/app/services/history.ts) 和 [隐私政策](docs/privacy-policy.md)。
-- **任务状态与生命周期**。预览记录任务 ID、选择范围、进度和白名单指纹，写回时检查任务是否仍有效。取消用的 `AbortController` 只存在于当前执行上下文。页面重开可以读取已有状态，仍在进行的请求可能随后台退出而中断。扩展任务时需明确超时、重开、取消和迟到结果的处理方式。见 [previewTask.ts](src/app/services/previewTask.ts) 和 [Chrome 后台生命周期](https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/lifecycle)。
+- **书签写入与审核**。AI 整理和推荐必须先展示方案、取得确认，再走 `executeMovePlans`。新增批量写入须先展示范围、取得确认、等待可用备份保存成功。逐项复核源书签、目标和白名单，记录部分失败。目录审批和书签审批分别计数，人工改目标后重新审核。恢复先创建保护点，按现有例外处理受保护对象及 ID 重映射。普通单删有确认，手动移动由用户显式触发，两者目前未统一接入批量备份流程。 [整理](src/app/services/organizer.ts) · [审核](src/app/services/previewReview.ts) · [恢复](src/app/services/backups.ts)
+- **AI 建议与检测结果**。AI 结果按当前输入 ID 和字段校验，保留 `id`、`decision`、`categoryPath`（兼容 `category`）、`confidence` 和 `reason` 语义。无凭据、无权限、无效响应和低依据项保留失败或待审核状态。目录路径复用 `normalizeFolderPath` / `normalizeCategoryPath`，尊重分类数量与层级限制。链接检测结果供复核，访问受限和短期失败不等于确定失效。 [Provider](src/app/services/aiProvider.ts) · [链接检测](src/app/services/bookmarkTasks.ts)
+- **隐私与权限**。AI 准备 URL 时复用 `sanitizeUrl`，合法地址默认去掉 query 和 hash。网站元数据和链接检测直接访问目标网址。API Key 经 `storage.ts` 保存到本地扩展设置，禁止进入报告、备份、导出或日志。`history` 保持可选，仅在开启常访问时申请，拒绝和撤销后降级，历史限本地使用。Firefox 网站授权在用户手势内发起。异常 URL 返回原文与 AI 原始响应调试日志仍属已知缺口。 [URL 处理](src/app/services/rules.ts) · [设置](src/app/components/Options.tsx) · [网站权限](src/app/services/hostPermissions.ts) · [隐私说明](docs/privacy-policy.md)
+- **后台任务与跨页面状态**。消息参数须在运行时校验，写回检查任务 ID 和保护指纹。恢复只使用 `selectedBookmarkIds` 的原范围，缺失时显式失败。页面内 Store、Promise 队列和 `AbortController` 限各自运行上下文，跨页面通过持久化和消息协作。长任务明确取消、超时、后台中断和迟到结果的语义。 [任务服务](src/app/services/previewTask.ts) · [本地存储](src/app/services/storage.ts)
 
 ## 构建目标与平台差异
 
