@@ -19,6 +19,7 @@ import {
   Cpu,
   Globe2,
   RefreshCw,
+  Sparkles,
   Zap,
 } from "lucide-react";
 import type {
@@ -1349,15 +1350,6 @@ export function Preview() {
             {previousTaskError && <div className="extension-notice extension-notice--blue">
               <p>上次整理未完成。{previousTaskError}</p>
             </div>}
-            <div className="extension-selection-actions">
-              <button onClick={toggleSelectAll} className="extension-text-button">
-                {selectedIds.size === allBookmarks.length ? "取消全选" : "全选"}
-              </button>
-              <span className="extension-selection-count">
-                已选 {selectedIds.size} 个
-              </span>
-            </div>
-
             <div className="organize-mode-picker" role="group" aria-label="选择整理模式">
               <button
                 type="button"
@@ -1365,7 +1357,7 @@ export function Preview() {
                 aria-pressed={organizeMode === "quick"}
                 onClick={() => setOrganizeMode("quick")}
               >
-                <Zap size={22} aria-hidden="true" />
+                <Zap size={15} aria-hidden="true" />
                 <strong>快速整理</strong>
               </button>
               <button
@@ -1374,7 +1366,7 @@ export function Preview() {
                 aria-pressed={organizeMode === "deep"}
                 onClick={() => setOrganizeMode("deep")}
               >
-                <Globe2 size={22} aria-hidden="true" />
+                <Globe2 size={15} aria-hidden="true" />
                 <strong>深度整理</strong>
               </button>
             </div>
@@ -1504,18 +1496,32 @@ export function Preview() {
             </section>
             </CollapsibleSection>
 
-            <section className="selection-tree-panel">
+            <section className="selection-tree-panel" aria-label="书签选择列表">
+              <div className="extension-selection-actions">
+                <button
+                  type="button"
+                  onClick={toggleSelectAll}
+                  disabled={allBookmarks.length === 0}
+                  className="extension-text-button extension-selection-toggle"
+                >
+                  {allBookmarks.length > 0 && selectedIds.size === allBookmarks.length ? "取消全选" : "全选"}
+                </button>
+                <span className="extension-selection-count">
+                  已选 {selectedIds.size} 个
+                </span>
+              </div>
               <div className="selection-tree">
                 {renderSelectionTreeNode(selectionTree)}
               </div>
             </section>
 
             <button
+              type="button"
               onClick={handleStartClassify}
               disabled={selectedIds.size === 0 || isDeepSelectionTooLarge || !settings.provider.apiKey.trim() || !settings.provider.enabled}
-              className="extension-page__wide-primary"
+              className="extension-page__wide-primary preview-selection-submit"
             >
-              <Check className="w-5 h-5" />
+              <Sparkles className="w-4 h-4" aria-hidden="true" />
               开始分类 ({selectedIds.size} 个书签)
             </button>
           </>

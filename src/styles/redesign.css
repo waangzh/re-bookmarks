@@ -67,6 +67,10 @@
   --remarks-switch-track: #cbd5e1;
   --remarks-switch-track-hover: #b6c3d4;
   --remarks-switch-thumb: #ffffff;
+  --remarks-segmented-track: #e9eff8;
+  --remarks-segmented-hover: rgba(255, 255, 255, 0.52);
+  --remarks-segmented-thumb: #ffffff;
+  --remarks-shadow-thumb: 0 1px 2px rgba(15, 23, 42, 0.07), 0 1px 1px rgba(15, 23, 42, 0.04);
   --remarks-toast-bg: #17233b;
   --remarks-toast-border: #2b3b5a;
   --remarks-toast-ink: #ffffff;
@@ -150,6 +154,10 @@
     --remarks-switch-track: #334361;
     --remarks-switch-track-hover: #42567a;
     --remarks-switch-thumb: #f1f5f9;
+    --remarks-segmented-track: #141d2f;
+    --remarks-segmented-hover: rgba(255, 255, 255, 0.04);
+    --remarks-segmented-thumb: #21304d;
+    --remarks-shadow-thumb: 0 1px 3px rgba(0, 0, 0, 0.34);
     --remarks-toast-bg: #1b263b;
     --remarks-toast-border: #334466;
     --remarks-scrollbar-thumb: #394966;
@@ -414,8 +422,9 @@
 .remarks-app .extension-page .extension-section { border-color: var(--remarks-line); border-radius: var(--remarks-radius-panel); box-shadow: none; }
 .remarks-app .extension-page .extension-section:not(.extension-section--flush):not(.collapsible-section) { padding: 16px; }
 .remarks-app .extension-page .extension-section__title { color: var(--remarks-ink); font-size: 13px; font-weight: 700; line-height: 1.5; }
-.remarks-app .extension-page :is(.extension-page__primary-button, .extension-page__wide-primary) { background: var(--remarks-blue-solid); border-color: var(--remarks-blue-solid); border-radius: var(--remarks-radius-control); box-shadow: none; min-height: 44px; font-size: 13px; font-weight: 700; line-height: 1.5; padding: 10px 14px; color: var(--remarks-on-accent); }
+.remarks-app .extension-page :is(.extension-page__primary-button, .extension-page__wide-primary) { background: var(--remarks-blue-solid); border-color: var(--remarks-blue-solid); border-radius: var(--remarks-radius-control); box-shadow: none; min-height: 44px; font-size: 13px; font-weight: 700; line-height: 1.5; padding: 10px 14px; color: var(--remarks-on-accent); font-variant-numeric: tabular-nums; }
 .remarks-app .extension-page :is(.extension-page__primary-button, .extension-page__wide-primary):hover:not(:disabled) { background: var(--remarks-blue-solid-hover); border-color: var(--remarks-blue-solid-hover); transform: none; }
+.remarks-app .extension-page :is(.extension-page__primary-button, .extension-page__wide-primary):active:not(:disabled) { background: var(--remarks-blue-solid-active); border-color: var(--remarks-blue-solid-active); transform: translateY(1px); }
 .remarks-app .extension-page .extension-page__wide-secondary { border-radius: var(--remarks-radius-control); border-color: var(--remarks-line); color: var(--remarks-ink-secondary); min-height: 44px; font-size: 13px; line-height: 1.5; padding: 10px 12px; transform: none; }
 .remarks-app .extension-page .extension-page__wide-secondary--blue { color: var(--remarks-blue); background: var(--remarks-soft); border-color: var(--remarks-soft-border); }
 .remarks-app .extension-page :is(.extension-control, .extension-search-field input) { border-radius: var(--remarks-radius-control); border-color: var(--remarks-line); min-height: 40px; font-size: 13px; }
