@@ -291,7 +291,7 @@ textarea {
   display: grid;
   gap: 4px;
   min-width: 0;
-  padding-right: 24px;
+  padding-right: 0;
 }
 
 .preview-dialog__title {
@@ -506,7 +506,7 @@ textarea {
   height: 40px;
   flex: 0 0 auto;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--remarks-radius-control);
   background: transparent;
   color: var(--remarks-ink-secondary);
   cursor: pointer;
@@ -691,23 +691,20 @@ textarea {
   gap: 8px;
   width: 100%;
   min-width: 0;
-  border: 1px solid var(--remarks-line);
-  border-radius: 8px;
-  background: var(--remarks-surface);
+  border: 1px solid transparent;
+  border-radius: var(--remarks-radius-control);
+  background: var(--remarks-surface-subtle);
   padding: 10px 11px 10px 8px;
   color: var(--remarks-ink-secondary);
   text-align: left;
   cursor: pointer;
-  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  transition: border-color 160ms ease, background-color 160ms ease;
 }
 
 .report-history-card:hover,
 .report-history-card--active {
+  background: var(--remarks-soft);
   border-color: var(--remarks-soft-border);
-}
-
-.report-history-card--active {
-  background: var(--remarks-surface-subtle);
 }
 
 .report-history-card__rail {
@@ -726,17 +723,14 @@ textarea {
   margin: 7px auto 0;
   border-radius: 999px;
   background: var(--remarks-blue-solid);
-  box-shadow: 0 0 0 4px var(--remarks-soft);
 }
 
 .report-history-card--undo .report-history-card__dot {
   background: var(--remarks-amber-solid);
-  box-shadow: 0 0 0 4px var(--remarks-amber-soft);
 }
 
 .report-history-card--reapply .report-history-card__dot {
   background: var(--remarks-green-solid);
-  box-shadow: 0 0 0 4px var(--remarks-green-soft);
 }
 
 .report-history-card__body {
@@ -783,7 +777,7 @@ textarea {
   display: inline-flex;
   min-height: 19px;
   align-items: center;
-  border: 1px solid var(--remarks-line);
+  border: 0;
   border-radius: 999px;
   background: var(--remarks-surface-subtle);
   padding: 0 6px;
@@ -855,7 +849,7 @@ textarea {
   align-items: center;
   gap: 7px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--remarks-radius-inner);
   background: transparent;
   padding: 6px 7px 6px calc(7px + var(--tree-depth, 0) * 18px);
   color: var(--remarks-ink-secondary);
@@ -889,10 +883,12 @@ textarea {
   -webkit-user-select: none;
 }
 
-.preview-tree-row--bookmark:hover,
+.preview-tree-row--bookmark:hover {
+  background: var(--remarks-soft);
+}
+
 .preview-tree-row--bookmark.is-selected {
-  background: var(--remarks-surface-subtle);
-  box-shadow: inset 3px 0 0 var(--remarks-focus-ring);
+  background: var(--remarks-soft-hover);
 }
 
 .preview-tree-row--bookmark.is-dragging {
@@ -1240,6 +1236,12 @@ textarea {
   color: var(--remarks-green);
 }
 
+.provider-overview__state.is-error {
+  border-color: var(--remarks-red-border);
+  background: var(--remarks-red-soft);
+  color: var(--remarks-red);
+}
+
 .provider-form {
   gap: 15px;
 }
@@ -1270,7 +1272,8 @@ textarea {
 }
 
 .provider-summary {
-  border: 1px solid var(--remarks-line);
+  border: 0;
+  border-radius: var(--remarks-radius-control);
   background: var(--remarks-surface-subtle);
 }
 
@@ -1278,7 +1281,7 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 9px;
+  margin-top: 0;
 }
 
 .provider-summary__chips span {
@@ -1389,7 +1392,7 @@ textarea {
 }
 
 .collapsible-section__summary:hover {
-  background: var(--remarks-surface-subtle);
+  background: var(--remarks-soft);
 }
 
 .collapsible-section__summary:focus-visible {
@@ -1658,7 +1661,7 @@ textarea {
   flex: 0 0 auto;
   overflow: hidden;
   border: 1px solid var(--remarks-line);
-  border-radius: 8px;
+  border-radius: var(--remarks-radius-control);
   background: var(--remarks-surface-subtle);
   color: var(--remarks-subtle);
 }
@@ -1940,7 +1943,7 @@ textarea {
   width: 28px;
   height: 28px;
   flex: 0 0 auto;
-  border-radius: 7px;
+  border-radius: var(--remarks-radius-control);
   color: var(--remarks-subtle);
 }
 
@@ -2015,7 +2018,7 @@ textarea {
 }
 
 .extension-metric {
-  border-radius: 9px;
+  border-radius: var(--remarks-radius-control);
   background: var(--remarks-surface-subtle);
 }
 
@@ -2071,7 +2074,7 @@ textarea {
 }
 
 .extension-compact-row {
-  border-radius: 8px;
+  border-radius: var(--remarks-radius-control);
   background: var(--remarks-surface-subtle);
   color: var(--remarks-ink-secondary);
   font-size: 13px;
@@ -2095,10 +2098,32 @@ textarea {
   text-align: right;
 }
 
+.extension-compact-row button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid var(--remarks-line-strong);
+  border-radius: var(--remarks-radius-inner);
+  background: var(--remarks-surface);
+  color: var(--remarks-ink-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.extension-compact-row button:hover:not(:disabled) {
+  background: var(--remarks-red-soft);
+  border-color: var(--remarks-red-border);
+  color: var(--remarks-red);
+}
+
 .extension-copy-list {
   display: grid;
   gap: 5px;
   margin: 0;
+  padding-left: 18px;
   color: var(--remarks-muted);
   font-size: 13px;
   line-height: 1.45;
@@ -2118,16 +2143,16 @@ textarea {
   width: 100%;
   min-width: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--remarks-radius-inner);
   padding: 5px 8px 5px calc(8px + var(--tree-depth, 0) * 16px);
   color: var(--remarks-ink-secondary);
   text-align: left;
+  transition: background-color 150ms ease;
 }
 
 .report-target-tree-row--folder {
   background: var(--remarks-surface-subtle);
   cursor: pointer;
-  transition: background-color 150ms ease;
 }
 
 .report-target-tree-row--folder:hover {
@@ -2135,9 +2160,13 @@ textarea {
 }
 
 .report-target-tree-row--bookmark {
-  background: var(--remarks-surface);
-  border: 1px solid var(--remarks-line-subtle);
+  background: transparent;
+  border: 0;
   align-items: flex-start;
+}
+
+.report-target-tree-row--bookmark:hover {
+  background: var(--remarks-soft);
 }
 
 .report-target-tree-row__chevron,
@@ -2257,6 +2286,12 @@ textarea {
 .extension-page--report .report-actions > * {
   min-width: 0;
   max-width: 100%;
+}
+
+@media (max-width: 420px) {
+  .extension-page--report .report-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 520px) {
@@ -2588,7 +2623,7 @@ textarea {
 .ui-select__value {
   min-width: 0;
   overflow: hidden;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2711,7 +2746,7 @@ textarea {
 }
 
 .ui-select__option.is-highlighted {
-  background: var(--remarks-surface-hover);
+  background: var(--remarks-soft);
   color: var(--remarks-blue-ink);
 }
 
@@ -2808,7 +2843,7 @@ textarea {
 }
 
 .ui-cascade__item.is-active {
-  background: var(--remarks-surface-hover);
+  background: var(--remarks-soft);
   color: var(--remarks-blue-ink);
 }
 
@@ -3268,7 +3303,7 @@ select.extension-control option,
 }
 
 .organize-model-picker__option.is-highlighted {
-  background: var(--remarks-surface-hover);
+  background: var(--remarks-soft);
   color: var(--remarks-blue-ink);
 }
 
@@ -3524,7 +3559,7 @@ select.extension-control option,
 
 .extension-privacy,
 .extension-summary-panel {
-  border-radius: 8px;
+  border-radius: var(--remarks-radius-control);
   background: var(--remarks-surface-subtle);
   padding: 10px 11px;
 }
@@ -3572,7 +3607,7 @@ select.extension-control option,
   display: grid;
   gap: 10px;
   border: 1px solid var(--remarks-line-strong);
-  border-radius: 10px;
+  border-radius: var(--remarks-radius-panel);
   background: var(--remarks-surface);
   padding: 12px;
 }
@@ -3639,6 +3674,11 @@ select.extension-control option,
   padding: 8px;
 }
 
+.bookmark-health-panel > .bookmark-task-list {
+  gap: 0;
+  padding: 0;
+}
+
 .bookmark-task-recommendation {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -3649,6 +3689,32 @@ select.extension-control option,
   border-radius: var(--remarks-radius-panel);
   background: var(--remarks-surface-subtle);
   padding: 7px 9px 9px;
+}
+
+.bookmark-health-panel > .bookmark-task-list > .bookmark-task-recommendation,
+.remarks-app .extension-page .bookmark-task-list > .extension-section.recommendation-section,
+.bookmark-task-list > .extension-section.recommendation-section {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--remarks-line-subtle);
+  border-radius: 0;
+  background: transparent;
+}
+
+.bookmark-health-panel > .bookmark-task-list > .bookmark-task-recommendation:first-child,
+.remarks-app .extension-page .bookmark-task-list > .extension-section.recommendation-section:first-child,
+.bookmark-task-list > .extension-section.recommendation-section:first-child {
+  border-top: 0;
+}
+
+.recommendation-section .extension-list__item--static {
+  padding: 0;
+  border-bottom: 0;
+  background: transparent;
+}
+
+.recommendation-section .extension-list__item--static:hover {
+  background: transparent;
 }
 
 .bookmark-task-recommendation.is-editing h4 {
@@ -3783,26 +3849,33 @@ select.extension-control option,
   gap: 8px;
 }
 
-:is(.bookmark-task-recommendation__actions, .recommendation-section__actions) .extension-link-icon {
-  width: 28px;
-  height: 28px;
+:is(.bookmark-task-recommendation__actions, .recommendation-section__actions) :is(.extension-icon-action, .extension-link-icon) {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--remarks-radius-control);
 }
 
 :is(.bookmark-task-recommendation__actions, .recommendation-section__actions) .extension-icon-action--blue {
   background: var(--remarks-soft);
 }
 
+:is(.bookmark-task-recommendation__actions, .recommendation-section__actions) .extension-icon-action--blue:hover:not(:disabled) {
+  background: var(--remarks-soft-hover);
+  color: var(--remarks-blue-hover);
+  transform: none;
+}
+
 .bookmark-tree-panel {
   overflow: hidden;
   border: 1px solid var(--remarks-line);
-  border-radius: 10px;
+  border-radius: var(--remarks-radius-panel);
   background: var(--remarks-surface);
 }
 
 .bookmark-health-panel {
   overflow: hidden;
   border: 1px solid var(--remarks-line);
-  border-radius: 10px;
+  border-radius: var(--remarks-radius-panel);
   background: var(--remarks-surface);
 }
 
@@ -3867,6 +3940,7 @@ select.extension-control option,
 
 .bookmark-task-results__head > div:first-child {
   flex: 1 0 auto;
+  min-width: 0;
   max-width: 100%;
 }
 
@@ -3885,6 +3959,14 @@ select.extension-control option,
 
 .bookmark-task-results__head p {
   color: var(--remarks-muted);
+}
+
+@media (max-width: 520px) {
+  .bookmark-task-results__head .bookmark-tree-panel__actions {
+    width: 100%;
+    margin-inline-start: 0;
+    justify-content: flex-start;
+  }
 }
 
 .bookmark-duplicates__group-summary {
@@ -4058,15 +4140,20 @@ label.bookmark-task-row__label:has(input:enabled) {
 
 .bookmark-health-groups {
   display: grid;
-  gap: 8px;
-  padding: 8px;
+  gap: 0;
+  padding: 0;
 }
 
 .bookmark-health-group {
   overflow: hidden;
-  border: 1px solid var(--remarks-line);
-  border-radius: 8px;
+  border: 0;
+  border-top: 1px solid var(--remarks-line);
+  border-radius: 0;
   background: var(--remarks-surface);
+}
+
+.bookmark-health-group:first-child {
+  border-top: 0;
 }
 
 .bookmark-health-group__head {
@@ -4129,17 +4216,14 @@ label.bookmark-task-row__label:has(input:enabled) {
 }
 
 .bookmark-health-group--broken .bookmark-health-group__head {
-  border-left-color: var(--remarks-red-border);
   background: var(--remarks-red-soft);
 }
 
 .bookmark-health-group--suspicious .bookmark-health-group__head {
-  border-left-color: var(--remarks-amber-border);
   background: var(--remarks-amber-soft);
 }
 
 .bookmark-health-group--temporary .bookmark-health-group__head {
-  border-left-color: var(--remarks-soft-border);
   background: var(--remarks-soft);
 }
 
@@ -4151,7 +4235,7 @@ label.bookmark-task-row__label:has(input:enabled) {
   margin: 12px 0;
   padding: 10px 12px;
   border: 1px solid var(--remarks-line-strong);
-  border-radius: 10px;
+  border-radius: var(--remarks-radius-panel);
   background: var(--remarks-surface-subtle);
 }
 
@@ -4190,11 +4274,19 @@ label.bookmark-task-row__label:has(input:enabled) {
 }
 
 .bookmark-whitelist-tools button {
+  min-height: 30px;
+  padding: 4px 8px;
   border: 0;
+  border-radius: var(--remarks-radius-inner);
   background: transparent;
   color: var(--remarks-blue);
   cursor: pointer;
   font-size: 13px;
+  transition: background-color 150ms ease;
+}
+
+.bookmark-whitelist-tools button:hover:not(:disabled) {
+  background: var(--remarks-soft);
 }
 
 .bookmark-whitelist-tools button:disabled {
@@ -4218,6 +4310,15 @@ label.bookmark-task-row__label:has(input:enabled) {
   padding: 5px 0;
 }
 
+.bookmark-whitelist-list__label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
 .bookmark-whitelist-list input[type="checkbox"] {
   flex: none;
   width: 15px;
@@ -4235,12 +4336,19 @@ label.bookmark-task-row__label:has(input:enabled) {
 
 .bookmark-whitelist-list button {
   flex: none;
-  padding: 2px;
+  min-height: 30px;
+  padding: 4px 8px;
   border: 0;
+  border-radius: var(--remarks-radius-inner);
   background: transparent;
   color: var(--remarks-blue);
   cursor: pointer;
   font-size: 12px;
+  transition: background-color 150ms ease;
+}
+
+.bookmark-whitelist-list button:hover:not(:disabled) {
+  background: var(--remarks-soft);
 }
 
 .bookmark-whitelist-list button:disabled {
@@ -4266,7 +4374,7 @@ label.bookmark-task-row__label:has(input:enabled) {
   width: 100%;
   min-height: 33px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--remarks-radius-inner);
   background: transparent;
   padding: 0 9px 0 calc(8px + var(--tree-depth, 0) * 16px);
   color: var(--remarks-ink-secondary);
@@ -4282,25 +4390,35 @@ label.bookmark-task-row__label:has(input:enabled) {
   cursor: pointer;
 }
 
-.bookmark-tree-row--folder:hover,
+.bookmark-tree-row--folder:hover {
+  background: var(--remarks-soft);
+  color: var(--remarks-blue);
+}
+
 .bookmark-tree-row--folder.is-selected {
-  background: var(--remarks-purple-soft);
-  color: var(--remarks-purple);
+  background: var(--remarks-surface-hover);
+  color: var(--remarks-blue-ink);
+}
+
+.bookmark-tree-row--folder.is-selected:hover {
+  background: var(--remarks-soft-hover);
+  color: var(--remarks-blue-ink);
 }
 
 .bookmark-tree-row--folder.is-drop-target {
-  outline: 1px dashed var(--remarks-purple-border);
+  outline: 1px dashed var(--remarks-soft-border);
   outline-offset: -2px;
 }
 
 .bookmark-tree-row--folder.is-drag-over {
-  background: var(--remarks-purple-soft);
-  color: var(--remarks-purple);
-  outline-color: var(--remarks-purple-border);
+  background: var(--remarks-soft);
+  color: var(--remarks-blue);
+  outline: 1px dashed var(--remarks-focus-ring);
+  outline-offset: -2px;
 }
 
 .bookmark-tree-row--bookmark:hover {
-  background: var(--remarks-surface-subtle);
+  background: var(--remarks-soft);
 }
 
 .bookmark-tree-row--bookmark {
@@ -4318,6 +4436,10 @@ label.bookmark-task-row__label:has(input:enabled) {
 .bookmark-tree-row--selectable.is-selected {
   background: var(--remarks-soft);
   color: var(--remarks-blue);
+}
+
+.bookmark-tree-row--selectable.is-selected:hover {
+  background: var(--remarks-soft-hover);
 }
 
 .bookmark-tree-row__checkbox {
@@ -4720,6 +4842,16 @@ label.bookmark-task-row__label:has(input:enabled) {
   line-height: 1;
 }
 
+.bookmark-tree-row__status--keep {
+  background: var(--remarks-green-soft);
+  color: var(--remarks-green);
+}
+
+.bookmark-tree-row__status--review {
+  background: var(--remarks-amber-soft);
+  color: var(--remarks-amber);
+}
+
 .bookmark-tree-row__status svg {
   flex: 0 0 auto;
 }
@@ -4867,6 +4999,11 @@ label.bookmark-task-row__label:has(input:enabled) {
   display: none;
 }
 
+:is(.import-file-trigger, .import-file-card__button):has(input:focus-visible) {
+  outline: 3px solid var(--remarks-focus-ring);
+  outline-offset: 2px;
+}
+
 .import-summary-grid {
   margin-top: 14px;
 }
@@ -4879,7 +5016,7 @@ label.bookmark-task-row__label:has(input:enabled) {
 .import-detail {
   overflow: hidden;
   border: 1px solid var(--remarks-line);
-  border-radius: 9px;
+  border-radius: var(--remarks-radius-control);
   background: var(--remarks-surface);
 }
 
@@ -4894,6 +5031,12 @@ label.bookmark-task-row__label:has(input:enabled) {
   padding: 10px;
   text-align: left;
   cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.import-detail__head:focus-visible {
+  outline: 2px solid var(--remarks-focus-ring);
+  outline-offset: -2px;
 }
 
 .import-detail__head h3 {
@@ -4937,10 +5080,14 @@ label.bookmark-task-row__label:has(input:enabled) {
   background: var(--remarks-red-soft);
 }
 
+.import-detail__head:hover {
+  background: var(--remarks-soft);
+}
+
 .import-detail__list {
   display: grid;
-  gap: 7px;
-  padding: 8px;
+  gap: 0;
+  padding: 0;
 }
 
 .import-detail-row {
@@ -4948,9 +5095,10 @@ label.bookmark-task-row__label:has(input:enabled) {
   grid-template-columns: minmax(0, 1fr) minmax(82px, 32%);
   gap: 10px;
   align-items: center;
-  border: 1px solid var(--remarks-line);
-  border-radius: 8px;
-  padding: 8px 9px;
+  border: 0;
+  border-top: 1px solid var(--remarks-line-subtle);
+  border-radius: 0;
+  padding: 8px 10px;
 }
 
 .import-detail-row div {
@@ -5011,8 +5159,9 @@ label.bookmark-task-row__label:has(input:enabled) {
 }
 
 .backup-header-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-direction: row;
+  align-items: center;
   gap: 10px;
 }
 
@@ -5091,7 +5240,7 @@ label.bookmark-task-row__label:has(input:enabled) {
 
 .backup-card-list {
   display: grid;
-  gap: 10px;
+  gap: 0;
 }
 
 .backup-card {
@@ -5099,10 +5248,15 @@ label.bookmark-task-row__label:has(input:enabled) {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
-  padding: 12px;
-  border: 1px solid var(--remarks-line);
-  border-radius: 8px;
-  background: var(--remarks-surface);
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--remarks-line-subtle);
+  border-radius: 0;
+  background: transparent;
+}
+
+.backup-card:first-child {
+  border-top: 0;
 }
 
 .backup-card__main {
@@ -5150,29 +5304,40 @@ label.bookmark-task-row__label:has(input:enabled) {
   gap: 8px;
 }
 
+.remarks-app .extension-page .backup-card__actions :is(button, a) {
+  width: auto;
+  min-width: 0;
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
 .backup-card__restore {
   width: auto;
-  min-width: 96px;
-  padding-inline: 14px;
+  min-width: 0;
+  padding-inline: 10px;
 }
 
 .backup-card__delete {
   width: auto;
-  min-width: 88px;
-  padding-inline: 12px;
+  min-width: 0;
+  padding-inline: 10px;
   color: var(--remarks-red);
   border-color: var(--remarks-red-border);
   background: var(--remarks-red-soft);
 }
 
-.backup-card__delete:hover {
-  background: var(--remarks-red-soft);
+.remarks-app .extension-page .backup-card__delete:hover:not(:disabled),
+.backup-card__delete:hover:not(:disabled) {
+  background: var(--remarks-red-soft-hover);
+  border-color: var(--remarks-red-border);
+  color: var(--remarks-red);
 }
 
 .backup-card__details-toggle {
   width: auto;
-  min-width: 82px;
-  padding-inline: 12px;
+  min-width: 0;
+  padding-inline: 10px;
 }
 
 .backup-card__details {
@@ -5193,14 +5358,13 @@ label.bookmark-task-row__label:has(input:enabled) {
   display: grid;
   gap: 5px;
   padding: 9px 10px;
-  border: 1px solid var(--remarks-line);
-  border-radius: 8px;
+  border: 0;
+  border-radius: var(--remarks-radius-control);
   background: var(--remarks-surface-subtle);
 }
 
 .backup-folder-summary--root {
   background: var(--remarks-amber-soft);
-  border-color: var(--remarks-amber-border);
 }
 
 .backup-folder-summary > div {
@@ -5294,20 +5458,16 @@ label.bookmark-task-row__label:has(input:enabled) {
     font-size: 14px;
   }
 
-  .backup-card__restore,
-  .backup-card__delete {
-    width: 100%;
-  }
-
-  .backup-card__actions {
-    width: 100%;
+  .backup-header-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .backup-card__details-toggle {
-    grid-column: 1 / -1;
+  .backup-card__actions {
     width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 }
 
@@ -5413,19 +5573,6 @@ label.bookmark-task-row__label:has(input:enabled) {
   gap: 14px;
 }
 
-.extension-page--habits .extension-page__wide-primary,
-.extension-page--habits .extension-page__wide-secondary {
-  min-height: 48px;
-  border-radius: 10px;
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.extension-page--habits .extension-page__wide-primary {
-  background: linear-gradient(180deg, var(--remarks-blue-solid) 0%, var(--remarks-blue-solid) 100%);
-  box-shadow: var(--remarks-shadow-accent);
-}
-
 .extension-page--habits .extension-page__wide-secondary--blue {
   border: 1px solid var(--remarks-soft-border);
   background: var(--remarks-surface);
@@ -5438,7 +5585,7 @@ label.bookmark-task-row__label:has(input:enabled) {
   align-items: start;
   gap: 12px;
   border: 1px solid var(--remarks-soft-border);
-  border-radius: 10px;
+  border-radius: var(--remarks-radius-control);
   background: var(--remarks-surface-subtle);
   padding: 14px 16px;
   color: var(--remarks-blue);
@@ -5818,7 +5965,7 @@ label.bookmark-task-row__label:has(input:enabled) {
   gap: 6px;
   min-height: 36px;
   border: 1px solid var(--remarks-soft-border);
-  border-radius: 10px;
+  border-radius: var(--remarks-radius-control);
   background: var(--remarks-surface);
   padding: 0 14px;
   color: var(--remarks-blue);
@@ -5826,7 +5973,7 @@ label.bookmark-task-row__label:has(input:enabled) {
   font-size: 13px;
   font-weight: 700;
   line-height: 1;
-  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, color 160ms ease;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 
 .habit-outline-button:hover,
@@ -5834,8 +5981,8 @@ label.bookmark-task-row__label:has(input:enabled) {
 .habit-add-rule-tile:hover,
 .habit-icon-button:hover {
   border-color: var(--remarks-soft-border);
-  background: var(--remarks-surface-subtle);
-  box-shadow: var(--remarks-shadow-card);
+  background: var(--remarks-soft);
+  color: var(--remarks-blue);
 }
 
 .habit-outline-button--small {
@@ -5984,9 +6131,9 @@ label.bookmark-task-row__label:has(input:enabled) {
 .habit-folder-group {
   position: relative;
   overflow: visible;
-  border: 1px solid var(--remarks-line);
-  border-radius: 10px;
-  background: var(--remarks-surface);
+  border: 1px solid var(--remarks-line-subtle);
+  border-radius: var(--remarks-radius-control);
+  background: var(--remarks-surface-subtle);
 }
 
 .habit-folder-group__summary {
@@ -6019,7 +6166,8 @@ label.bookmark-task-row__label:has(input:enabled) {
 }
 
 .habit-folder-group__summary:hover {
-  background: var(--remarks-surface-subtle);
+  background: var(--remarks-soft);
+  border-radius: var(--remarks-radius-control);
 }
 
 .habit-folder-group__summary:focus-visible {
@@ -6037,7 +6185,8 @@ label.bookmark-task-row__label:has(input:enabled) {
 }
 
 .habit-folder-group__title svg:nth-child(2) {
-  color: var(--remarks-amber);
+  color: var(--remarks-folder-icon);
+  fill: var(--remarks-folder-fill);
 }
 
 .habit-folder-group__title strong {
@@ -6261,7 +6410,7 @@ label.bookmark-task-row__label:has(input:enabled) {
   height: 100%;
   min-height: 42px;
   border-style: dashed;
-  border-radius: 8px;
+  border-radius: var(--remarks-radius-control);
 }
 
 .habit-prompt-textarea {
@@ -6310,17 +6459,6 @@ label.bookmark-task-row__label:has(input:enabled) {
     padding-bottom: 0;
   }
 
-  .habit-section-heading--with-action {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .habit-section-heading--with-action > .habit-outline-button,
-  .habit-section-heading--with-action > .habit-section-count {
-    grid-column: 1 / -1;
-    justify-self: start;
-    margin-top: 4px;
-  }
-
   .habit-folder-group__summary {
     align-items: center;
     flex-direction: row;
@@ -6335,6 +6473,19 @@ label.bookmark-task-row__label:has(input:enabled) {
 
   .habit-avoid-grid {
     align-items: stretch;
+  }
+}
+
+@media (max-width: 340px) {
+  .habit-section-heading--with-action {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .habit-section-heading--with-action > .habit-outline-button,
+  .habit-section-heading--with-action > .habit-section-count {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-top: 4px;
   }
 }
 

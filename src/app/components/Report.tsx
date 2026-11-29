@@ -507,7 +507,7 @@ export function Report() {
         <div className={`report-actions${isLatestReport ? "" : " report-actions--single"}`}>
           {isLatestReport && (
             selectedMeta.kind === "undo" ? (
-              <button onClick={handleReapply} disabled={Boolean(busyAction)} className="extension-page__wide-primary">
+              <button onClick={handleReapply} disabled={Boolean(busyAction)} className="extension-page__wide-secondary extension-page__wide-secondary--blue">
                 <RotateCcw className="w-5 h-5" />
                 {busyAction === "reapply" ? "重新应用中" : "重新应用本次整理"}
               </button>

@@ -375,7 +375,7 @@ export function Options() {
             <div>
               <h2 className="extension-section__title">连接 AI 服务</h2>
             </div>
-            <span role="status" className={`provider-overview__state${testStatus === "success" || draft.provider.testedAt ? " is-ready" : ""}`}>
+            <span role="status" className={`provider-overview__state${testStatus === "error" ? " is-error" : testStatus === "success" || draft.provider.testedAt ? " is-ready" : ""}`}>
               {testStatus === "testing" ? "连接中" : testStatus === "error" ? "连接失败" : testStatus === "success" || draft.provider.testedAt ? "连接可用" : "尚未测试"}
             </span>
           </div>
@@ -528,7 +528,7 @@ export function Options() {
               />
             </div>
 
-            <button type="button" onClick={() => void handleStartOrganize()} disabled={saving || !draft.provider.enabled} className="extension-page__wide-primary">
+            <button type="button" onClick={() => void handleStartOrganize()} disabled={saving || !draft.provider.enabled} className="extension-page__wide-secondary extension-page__wide-secondary--blue">
               <Sparkles aria-hidden="true" />开始整理
             </button>
 

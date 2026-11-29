@@ -13,7 +13,7 @@ import {
   Trash2,
   ExternalLink,
   Copy,
-  Unlink,
+  Link2Off,
   Folder,
   FolderInput,
   FolderPlus,
@@ -27,6 +27,7 @@ import {
   Sparkles,
   Shield,
   ShieldCheck,
+  TriangleAlert,
   BrainCircuit,
   Zap,
   GripVertical,
@@ -1605,13 +1606,13 @@ export function ManageBookmarks() {
           <input type="url" value={editForm.url} onChange={(event) => setEditForm({ ...editForm, url: event.target.value })} className="extension-control" />
           <input type="text" value={editForm.path} onChange={(event) => setEditForm({ ...editForm, path: event.target.value })} className="extension-control" />
           <div className="extension-button-row">
-            <button onClick={handleEditSave} disabled={busy} className="extension-page__wide-primary">
-              <Check className="w-4 h-4" />
-              保存
-            </button>
             <button onClick={() => setEditingId(null)} className="extension-page__wide-secondary">
               <X className="w-4 h-4" />
               取消
+            </button>
+            <button onClick={handleEditSave} disabled={busy} className="extension-page__wide-primary">
+              <Check className="w-4 h-4" />
+              保存
             </button>
           </div>
         </div>
@@ -1677,13 +1678,13 @@ export function ManageBookmarks() {
               <input type="text" autoFocus value={editForm.path} onChange={(event) => setEditForm({ ...editForm, path: event.target.value })} className="extension-control" placeholder="例如：工作 / 文档" disabled={disabled} />
             </label>
             <div className="extension-button-row">
-              <button type="button" onClick={handleEditSave} disabled={disabled} className="extension-page__wide-primary">
-                <Check className="w-4 h-4" />
-                保存归档
-              </button>
               <button type="button" onClick={() => setEditingId(null)} disabled={disabled} className="extension-page__wide-secondary">
                 <X className="w-4 h-4" />
                 取消
+              </button>
+              <button type="button" onClick={handleEditSave} disabled={disabled} className="extension-page__wide-primary">
+                <Check className="w-4 h-4" />
+                保存归档
               </button>
             </div>
           </div>
@@ -1783,7 +1784,7 @@ export function ManageBookmarks() {
               </div>
             ) : (
               <div className={["bookmark-unsorted-target", hasError ? "bookmark-unsorted-target--error" : "bookmark-unsorted-target--manual"].join(" ")}>
-                <RefreshCw className="w-4 h-4" />
+                {hasError ? <TriangleAlert className="w-4 h-4" aria-hidden="true" /> : <Folder className="w-4 h-4" aria-hidden="true" />}
                 <span>{hasError ? "分类失败，书签保持原位" : "需要手动判断，书签保持原位"}</span>
               </div>
             )}
@@ -1803,15 +1804,6 @@ export function ManageBookmarks() {
             <>
               <button
                 type="button"
-                onClick={() => void handleSaveRecommendationPath(recommendation)}
-                disabled={isBusy || Boolean(bulkRecommendationAction)}
-                className="extension-page__wide-primary"
-              >
-                <Check className="w-4 h-4" />
-                保存分类
-              </button>
-              <button
-                type="button"
                 onClick={() => {
                   setEditingRecommendationId(null);
                   setRecommendationPathDraft("");
@@ -1821,6 +1813,15 @@ export function ManageBookmarks() {
               >
                 <X className="w-4 h-4" />
                 取消
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSaveRecommendationPath(recommendation)}
+                disabled={isBusy || Boolean(bulkRecommendationAction)}
+                className="extension-page__wide-primary"
+              >
+                <Check className="w-4 h-4" />
+                保存分类
               </button>
             </>
           ) : (
@@ -1930,11 +1931,17 @@ export function ManageBookmarks() {
     const isProtected = whitelistIndex.protectedBookmarkIds.has(bookmark.id);
     const hasFolderProtection = Boolean(bookmark.parentId && whitelistIndex.protectedFolderIds.has(bookmark.parentId));
     const isRecommendedKeep = bookmark.id === group.recommendedKeepId;
+    const isSuggestedDelete = group.suggestedDeleteIds.includes(bookmark.id);
     const duplicateActionLabel = isRecommendedKeep
       ? "建议保留"
-      : group.suggestedDeleteIds.includes(bookmark.id)
+      : isSuggestedDelete
         ? "建议删除"
         : "待复核";
+    const duplicateStatusClass = isRecommendedKeep
+      ? "bookmark-tree-row__status bookmark-tree-row__status--keep"
+      : isSuggestedDelete
+        ? "bookmark-tree-row__status"
+        : "bookmark-tree-row__status bookmark-tree-row__status--review";
     const bookmarkPath = bookmark.path.join(" / ") || "根目录";
     const RowContent = isProtected ? "div" : "label";
     const protectionActionClass = "bookmark-tree-row__status bookmark-duplicates__protection-action";
@@ -1982,7 +1989,7 @@ export function ManageBookmarks() {
                 </button>
               )
             ) : (
-              <span className="bookmark-tree-row__status">{duplicateActionLabel}</span>
+              <span className={duplicateStatusClass}>{duplicateActionLabel}</span>
             )}
           </span>
         </RowContent>
@@ -2195,7 +2202,7 @@ export function ManageBookmarks() {
 
     return (
       <section className="bookmark-health-panel">
-        <BookmarkTaskHeader title="任务结果" icon={<Unlink aria-hidden="true" />}
+        <BookmarkTaskHeader title="任务结果" icon={<Link2Off aria-hidden="true" />}
           summary={`已选 ${selectedInvalidCount} / ${filteredBookmarks.length}`}>
             {suggestedLinkHealthIds.length > 0 && (
               <button
@@ -2475,16 +2482,18 @@ export function ManageBookmarks() {
                         const key = entry.type + ":" + entry.id;
                         return (
                           <div key={key}>
-                            <input type="checkbox" checked={selectedWhitelistKeys.has(key)}
-                              aria-label={"选择" + (item?.title ?? "已删除的项目")}
-                              onChange={() => setSelectedWhitelistKeys((current) => {
-                                const next = new Set(current);
-                                if (next.has(key)) next.delete(key);
-                                else next.add(key);
-                                return next;
-                              })}
-                            />
-                            <span title={item?.path.join(" / ")}>{entry.type === "folder" ? "文件夹" : "书签"}，{item?.title ?? "已删除的项目"}</span>
+                            <label className="bookmark-whitelist-list__label">
+                              <input type="checkbox" checked={selectedWhitelistKeys.has(key)}
+                                aria-label={"选择" + (item?.title ?? "已删除的项目")}
+                                onChange={() => setSelectedWhitelistKeys((current) => {
+                                  const next = new Set(current);
+                                  if (next.has(key)) next.delete(key);
+                                  else next.add(key);
+                                  return next;
+                                })}
+                              />
+                              <span title={item?.path.join(" / ")}>{entry.type === "folder" ? "文件夹" : "书签"}，{item?.title ?? "已删除的项目"}</span>
+                            </label>
                             <button type="button" disabled={!item} onClick={() => locateWhitelistEntry(entry)}>定位</button>
                             <button type="button" disabled={busy} onClick={() => void toggleWhitelist(entry.type, entry.id)}>解除</button>
                           </div>
@@ -2603,6 +2612,7 @@ export function ManageBookmarks() {
             </div>
           ) : null
         )}
+        {searchQuery && <button type="button" className="extension-text-button" onClick={() => setSearchQuery("")}>清除搜索</button>}
         {taskMode !== "invalid" && taskMode !== "unsorted" && taskMode !== "duplicate" && (
           <div className="impression-coverage" role="status">
             <p className="impression-coverage__text">
@@ -2642,7 +2652,6 @@ export function ManageBookmarks() {
           </div>
         )}
 
-        {searchQuery && <button type="button" className="extension-text-button" onClick={() => setSearchQuery("")}>清除搜索</button>}
         {taskMode === "invalid" ? (
           <>
             {renderLinkHealthGroups()}

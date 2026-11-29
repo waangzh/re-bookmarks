@@ -21,18 +21,20 @@ export function FixedRules() {
   return <section className="extension-section">
     <h2 className="extension-section__title">你明确固定的域名规则</h2>
     <p className="sidebar-muted-copy">仅匹配完整域名，不扩展到子域名。推断偏好不会自动变成固定规则。目录失效或受保护时保持待判断。</p>
-    <label className="extension-field">域名<input className="extension-control" value={domain} onChange={(event) => setDomain(event.target.value)} placeholder="docs.example.com" /></label>
-    <div className="extension-field">
-      <label>已有目录</label>
-      <Select
-        value={folderId}
-        onChange={setFolderId}
-        placeholder="选择目录"
-        options={folders.map((folder) => ({ value: folder.id, label: folder.path.join(" / ") }))}
-      />
+    <div className="extension-form">
+      <label className="extension-field">域名<input className="extension-control" value={domain} onChange={(event) => setDomain(event.target.value)} placeholder="docs.example.com" /></label>
+      <div className="extension-field">
+        <label>已有目录</label>
+        <Select
+          value={folderId}
+          onChange={setFolderId}
+          placeholder="选择目录"
+          options={folders.map((folder) => ({ value: folder.id, label: folder.path.join(" / ") }))}
+        />
+      </div>
+      <button type="button" className="extension-page__wide-secondary extension-page__wide-secondary--blue" disabled={busy || !domain || !folderId} onClick={() => void save()}>固定这条规则</button>
+      {rules.map((rule) => <div key={rule.id} className="extension-compact-row"><span>{rule.domain} → {rule.folderPath.join(" / ")}</span><button type="button" disabled={busy} onClick={() => { setBusy(true); void removeFixedDomainRule(rule.id).then(setRules).catch(() => setNotice("撤销失败，规则仍保留")).finally(() => setBusy(false)); }}>撤销规则</button></div>)}
+      {notice && <p role="status" className="extension-status">{notice}</p>}
     </div>
-    <button type="button" className="extension-page__wide-secondary" disabled={busy || !domain || !folderId} onClick={() => void save()}>固定这条规则</button>
-    {rules.map((rule) => <div key={rule.id} className="extension-compact-row"><span>{rule.domain} → {rule.folderPath.join(" / ")}</span><button type="button" disabled={busy} onClick={() => { setBusy(true); void removeFixedDomainRule(rule.id).then(setRules).catch(() => setNotice("撤销失败，规则仍保留")).finally(() => setBusy(false)); }}>撤销规则</button></div>)}
-    {notice && <p role="status">{notice}</p>}
   </section>;
 }

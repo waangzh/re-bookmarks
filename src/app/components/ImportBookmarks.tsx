@@ -8,8 +8,7 @@ import {
   ChevronRight,
   FileUp,
   Folder,
-  RefreshCw,
-  ShieldCheck,
+  LoaderCircle,
 } from "lucide-react";
 import type { BookmarkImportItem, BookmarkImportProgress, BookmarkImportReport, BookmarkImportPreview } from "../types";
 import { buildBookmarkImportPreview, executeBookmarkImport } from "../services/importBookmarks";
@@ -213,13 +212,14 @@ export function ImportBookmarks() {
             <p>浏览器导出的 bookmarks.html，仅在本地解析</p>
             {selectedFileName && <span title={selectedFileName}>当前文件：{selectedFileName}</span>}
           </div>
-          <label className="extension-page__wide-primary import-file-card__button">
-            {busy && !report ? <RefreshCw className="w-4 h-4 import-spin" /> : <FileUp className="w-4 h-4" />}
+          <label className={`${preview ? "extension-page__wide-secondary" : "extension-page__wide-primary"} import-file-card__button import-file-trigger`}>
+            {busy && !report ? <LoaderCircle className="w-4 h-4 home-action-spinner" aria-hidden="true" /> : <FileUp className="w-4 h-4" />}
             {busy && !report ? "处理中" : "选择文件"}
             <input
               ref={fileInputRef}
               type="file"
               accept=".html,.htm,text/html"
+              className="sr-only"
               disabled={busy}
               onChange={(event) => void handleFileChange(event.target.files?.[0])}
             />
@@ -274,7 +274,7 @@ export function ImportBookmarks() {
                   disabled={busy || preview.readyCount === 0}
                   onClick={() => void handleImport()}
                 >
-                  <ShieldCheck className="w-4 h-4" />
+                  {busy ? <LoaderCircle className="w-4 h-4 home-action-spinner" aria-hidden="true" /> : <FileUp className="w-4 h-4" aria-hidden="true" />}
                   {busy ? `导入中 ${progress.processed}/${progress.total}` : `确认导入 ${preview.readyCount} 个书签`}
                 </button>
                 <button type="button" className="extension-page__wide-secondary" disabled={busy} onClick={handleReset}>

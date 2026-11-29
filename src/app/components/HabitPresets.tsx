@@ -14,6 +14,7 @@ import {
   MoreVertical,
   Plus,
   Save,
+  SlidersHorizontal,
   Sparkles,
   Tag,
   Trash2,
@@ -611,13 +612,13 @@ export function HabitPresets() {
 
         <section className="extension-section habit-card habit-folder-rules-card">
           <div className="habit-section-heading habit-section-heading--with-action">
-            <span className="habit-section-heading__icon"><FolderOpen className="w-4 h-4" /></span>
+            <span className="habit-section-heading__icon"><FolderOpen className="w-4 h-4" aria-hidden="true" /></span>
             <div>
               <h2 className="extension-section__title">文件夹规则</h2>
             </div>
             <button type="button" className="habit-outline-button" onClick={() => addFolderRule([""])}>
-              <Plus className="w-3 h-3" />
-              新建父分类
+              <Plus className="w-3 h-3" aria-hidden="true" />
+              添加父分类
             </button>
           </div>
 
@@ -754,7 +755,7 @@ export function HabitPresets() {
             {!folderRuleGroups.length && <p className="habit-empty-text">暂无文件夹规则</p>}
           </div>
           <button type="button" className="habit-add-wide" onClick={() => addFolderRule([""])}>
-            <Plus className="w-3 h-3" />
+            <Plus className="w-3 h-3" aria-hidden="true" />
             添加父分类
           </button>
         </section>
@@ -807,11 +808,11 @@ export function HabitPresets() {
 
         <details className="extension-section habit-card habit-advanced-details">
           <summary>
-            <span className="habit-section-heading__icon"><Sparkles className="w-4 h-4" /></span>
+            <span className="habit-section-heading__icon"><SlidersHorizontal className="w-4 h-4" aria-hidden="true" /></span>
             <span>
               <strong>高级：整体分类提示</strong>
             </span>
-            <ChevronRight className="w-4 h-4 habit-advanced-details__chevron" />
+            <ChevronRight className="w-4 h-4 habit-advanced-details__chevron" aria-hidden="true" />
           </summary>
           <AutoResizeTextarea
             value={current.promptHint}

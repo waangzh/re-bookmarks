@@ -1,5 +1,5 @@
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { Edit2, ShieldCheck, ThumbsDown, X } from "lucide-react";
+import { Edit2, Shield, ThumbsDown, X } from "lucide-react";
 import { BookmarkRowMenu } from "./BookmarkRowActionMenu";
 import { protectBookmarkHelp, skipRecommendationHelp } from "./RecommendationActionHelp";
 
@@ -21,7 +21,7 @@ export function RecommendationRowActionMenu({
         <Edit2 aria-hidden="true" /><span>{editLabel}</span>
       </DropdownMenu.Item>
       <DropdownMenu.Item className="bookmark-row-menu__item" title={protectBookmarkHelp} onSelect={onProtect}>
-        <ShieldCheck aria-hidden="true" /><span>保护此书签</span>
+        <Shield aria-hidden="true" /><span>保护此书签</span>
       </DropdownMenu.Item>
       <DropdownMenu.Item className="bookmark-row-menu__item" title={skipRecommendationHelp} onSelect={onSkip}>
         <X aria-hidden="true" /><span>跳过建议</span>

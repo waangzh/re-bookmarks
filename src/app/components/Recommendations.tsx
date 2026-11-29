@@ -478,15 +478,6 @@ export function Recommendations() {
                       <div className="extension-button-row">
                         <button
                           type="button"
-                          onClick={() => void handleSavePath(rec)}
-                          disabled={busyId === rec.id || Boolean(bulkAction)}
-                          className="extension-page__wide-primary"
-                        >
-                          <Check className="w-4 h-4" />
-                          保存分类
-                        </button>
-                        <button
-                          type="button"
                           onClick={() => {
                             setEditingRecommendationId(null);
                             setRecommendationPathDraft("");
@@ -496,6 +487,15 @@ export function Recommendations() {
                         >
                           <X className="w-4 h-4" />
                           取消
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleSavePath(rec)}
+                          disabled={busyId === rec.id || Boolean(bulkAction)}
+                          className="extension-page__wide-primary"
+                        >
+                          <Check className="w-4 h-4" />
+                          保存分类
                         </button>
                       </div>
                     )}
