@@ -191,6 +191,37 @@
 /* 首页：搜索 → 当前主任务 → 持续维护。 */
 .remarks-app .sidebar-home.home-v2 { display: block; width: 100%; max-width: 460px; min-height: 100vh; box-sizing: border-box; padding: 24px 18px 18px; background: var(--remarks-paper); }
 .remarks-app .sidebar-home.home-v2.home-v2--compact { min-height: 0; padding: 16px 14px 18px; }
+html:has(.bookmark-popup-window .popup-home) {
+  --popup-bottom-fade-height: 40px;
+  scroll-padding-block-end: var(--popup-bottom-fade-height);
+}
+@media (forced-colors: none) {
+  html:has(.bookmark-popup-window .popup-home) { scrollbar-width: none; }
+}
+.remarks-app .popup-home::after {
+  content: "";
+  position: fixed;
+  z-index: 1;
+  inset-inline-start: 0;
+  inset-block-end: 0;
+  width: min(100vw, 360px);
+  height: var(--popup-bottom-fade-height);
+  pointer-events: none;
+  background: linear-gradient(to top, var(--remarks-soft-border), color-mix(in srgb, var(--remarks-soft-border) 40%, transparent) 38%, transparent);
+  opacity: calc(0.46 + 0.30 * var(--popup-scroll-remaining, 0));
+  transition: opacity 180ms ease-out;
+  animation: popup-bottom-fade-in 280ms ease-out;
+}
+@keyframes popup-bottom-fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .remarks-app .popup-home::after {
+    opacity: 0.46;
+    transition: none;
+    animation: none;
+  }
+}
 .remarks-app .home-heading { margin-bottom: 21px; }
 .remarks-app .home-v2--compact .home-heading { margin-bottom: 12px; }
 .remarks-app .home-v2--compact .home-featured-task { margin-top: 14px; }
@@ -235,7 +266,7 @@
 .remarks-app .home-search button svg { width: 15px; height: 15px; }
 .remarks-app .home-search-results__list { max-height: min(320px, 45dvh); --scroll-edges-padding: 5px; }
 .remarks-app .home-search-results__list .scroll-edges__viewport { overscroll-behavior-y: auto; }
-.remarks-app .popup-home .home-search-results__list { max-height: clamp(106px, var(--scroll-edges-available-height, 236px), 236px); }
+.remarks-app .popup-home .home-search-results__list { max-height: min(60dvh, clamp(190px, var(--scroll-edges-available-height, 264px), 264px)); }
 .remarks-app .home-search-results__list p { margin: 8px; color: var(--remarks-muted); font-size: 13px; line-height: 1.7; }
 .remarks-app .home-search-result { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px; color: var(--remarks-ink); border-radius: var(--remarks-radius-inner); text-decoration: none; }
 .remarks-app .home-search-result > span:not(.sidebar-favicon) { flex: 1; min-width: 0; }

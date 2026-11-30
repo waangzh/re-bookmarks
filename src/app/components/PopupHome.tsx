@@ -75,8 +75,32 @@ export function PopupHome() {
   const [query, setQuery] = useState("");
   const [searchNotice, setSearchNotice] = useState<{ query: string; message: string } | null>(null);
   const [refreshError, setRefreshError] = useState("");
+  const homeRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const startingSearch = useRef(false);
+
+  useLayoutEffect(() => {
+    const home = homeRef.current;
+    const viewport = document.scrollingElement;
+    if (!home || !viewport) return;
+
+    const updateBottomFade = () => {
+      const scrollRange = viewport.scrollHeight - viewport.clientHeight;
+      const remainingRatio = scrollRange > 1 ? Math.max(0, Math.min(1, 1 - viewport.scrollTop / scrollRange)) : 0;
+      home.style.setProperty("--popup-scroll-remaining", remainingRatio.toFixed(3));
+    };
+
+    updateBottomFade();
+    const resize = new ResizeObserver(updateBottomFade);
+    resize.observe(home);
+    window.addEventListener("scroll", updateBottomFade, { passive: true });
+    window.addEventListener("resize", updateBottomFade);
+    return () => {
+      resize.disconnect();
+      window.removeEventListener("scroll", updateBottomFade);
+      window.removeEventListener("resize", updateBottomFade);
+    };
+  }, []);
 
   useEffect(() => {
     void loadAll();
@@ -337,7 +361,7 @@ export function PopupHome() {
   };
 
   return (
-    <main className="sidebar-home home-v2 home-v2--compact popup-home">
+    <main ref={homeRef} className="sidebar-home home-v2 home-v2--compact popup-home">
       <header className="home-heading">
         <Link to="/home" className="remarks-brand" aria-label="ReMarks 首页">
           <span className="remarks-brand__mark">
@@ -487,7 +511,7 @@ export function PopupHome() {
           <section className="home-search-results" aria-label="搜索结果" aria-live="polite">
             <ScrollEdges className="home-search-results__list" resetKey={queryText} viewportBottomGap={56}>
               <div className="scroll-edges__viewport">
-                {hasSearchMatches ? searchMatches.slice(0, 4).map((result) => {
+                {hasSearchMatches ? searchMatches.slice(0, 6).map((result) => {
                   const bookmark = bookmarks.find((item) => item.id === result.bookmark.id);
                   if (!bookmark) return null;
                   const path = bookmark.path.join(" / ") || getDomain(bookmark.url);
