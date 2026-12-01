@@ -805,3 +805,262 @@ test("全局 CSS 已清理历史冗余样式，颜色全量抽象为语义变量
   }
 });
 
+test("SearchKeywordDropdown 在紧凑弹窗高度下保持流内向下展开，不向上翻转并联动首页扩展状态", () => {
+  const state = [];
+  let cursor = 0;
+  let effects = [];
+  const openChanges = [];
+  let queryValue = "";
+
+  const exports = transpileComponent(
+    "src/app/components/SearchKeywordDropdown.tsx",
+    {
+      react: {
+        useEffect(fn) {
+          effects.push(fn);
+        },
+        useId: () => "search-kw-test",
+        useMemo: (fn) => fn(),
+        useRef(initial) {
+          const index = cursor++;
+          if (state.length <= index) state[index] = { current: initial };
+          return state[index];
+        },
+        useState(initial) {
+          const index = cursor++;
+          if (state.length <= index) state[index] = typeof initial === "function" ? initial() : initial;
+          return [
+            state[index],
+            (next) => {
+              state[index] = typeof next === "function" ? next(state[index]) : next;
+            },
+          ];
+        },
+      },
+      "react/jsx-runtime": require("react/jsx-runtime"),
+      "lucide-react": require("lucide-react"),
+      "../services/semanticIndex": {
+        getTopImpressionKeywords: () => ["GitHub", "设计灵感", "文档"],
+      },
+      "../services/storage": {
+        STORAGE_KEYS: { homeSearchKeywords: "homeSearchKeywords" },
+        getStorageValue: async () => null,
+        setStorageValue: async () => {},
+      },
+      "./ScrollEdges": {
+        ScrollEdges: ({ children, ...props }) => ({ type: "div", props: { ...props, children } }),
+      },
+    },
+    {
+      window: {
+        innerHeight: 280,
+        matchMedia: () => ({ matches: false }),
+        setTimeout: () => 1,
+        clearTimeout() {},
+      },
+      document: {
+        addEventListener() {},
+        removeEventListener() {},
+      },
+    }
+  );
+
+  const render = () => {
+    cursor = 0;
+    effects = [];
+    const tree = exports.SearchKeywordDropdown({
+      query: queryValue,
+      onQueryChange(next) {
+        queryValue = next;
+      },
+      semanticIndex: {},
+      onOpenChange(open) {
+        openChanges.push(open);
+      },
+      children: (inputProps) => ({ type: "input", props: inputProps }),
+    });
+    for (const run of effects) run();
+    return tree;
+  };
+
+  // 初始收起态：不挂载抽屉节点
+  const closedTree = render();
+  assert.ok(!String(closedTree.props.className).includes("home-search-shell--open"));
+  assert.equal(nodes(closedTree, (item) => String(item.props.className ?? "").includes("home-search-drawer")).length, 0);
+
+  // 点击输入框：即使视口高度紧凑（280px），也始终向下流内展开，不出现 is-above / home-search-shell--above
+  const input = nodes(closedTree, (item) => item.type === "input")[0];
+  input.props.onClick();
+  const openedTree = render();
+  assert.ok(String(openedTree.props.className).includes("home-search-shell--open"));
+  assert.ok(!String(openedTree.props.className).includes("above"));
+  const drawer = nodes(openedTree, (item) => String(item.props.className ?? "").includes("home-search-drawer"))[0];
+  assert.ok(drawer, "应渲染向下展开抽屉容器");
+  assert.ok(String(drawer.props.className).includes("is-expanded"));
+  const dropdown = nodes(openedTree, (item) => String(item.props.className ?? "").includes("home-search-dropdown"))[0];
+  assert.ok(dropdown);
+  assert.ok(!String(dropdown.props.className).includes("is-above"));
+  assert.equal(dropdown.props.style, undefined, "不应把下拉最大高度锁死在展开前的紧凑视口余量内");
+  assert.equal(nodes(openedTree, (item) => item.props.className === "home-search-suggestion").length, 3);
+  assert.equal(openChanges.at(-1), true);
+
+  // 进入编辑态后按 Escape 先退回标签列表，保持展开；再次按 Escape 收起
+  nodes(openedTree, (item) => item.props.className === "home-search-edit")[0].props.onClick();
+  const editingTree = render();
+  assert.ok(nodes(editingTree, (item) => item.props.className === "home-keyword-editor").length === 1);
+  editingTree.props.onKeyDown({ key: "Escape", nativeEvent: { isComposing: false }, preventDefault() {} });
+  const backToListTree = render();
+  assert.equal(nodes(backToListTree, (item) => item.props.className === "home-keyword-editor").length, 0);
+  assert.ok(String(backToListTree.props.className).includes("home-search-shell--open"));
+
+  // CSS 契约：下拉面板使用流内 relative 布局驱动弹窗拉长，不再使用绝对定位或 is-above
+  const redesignCss = fs.readFileSync(path.resolve("src/styles/redesign.css"), "utf8");
+  assert.match(redesignCss, /\.remarks-app\s+\.home-search-drawer\s*\{[\s\S]*?grid-template-rows:\s*0fr;/);
+  assert.match(redesignCss, /\.remarks-app\s+\.home-search-drawer\.is-expanded\s*\{[\s\S]*?grid-template-rows:\s*1fr;/);
+  assert.match(redesignCss, /\.remarks-app\s+\.home-search-dropdown\s*\{[\s\S]*?position:\s*relative;/);
+  assert.doesNotMatch(redesignCss, /\.home-search-dropdown\.is-above/);
+  assert.doesNotMatch(redesignCss, /\.home-search-panel[^{]*\{[^}]*border-color:\s*var\(--remarks-blue\)/);
+  assert.doesNotMatch(redesignCss, /\.manage-search-shell[^{]*\{[^}]*border-color:\s*var\(--remarks-blue\)/);
+  assert.match(redesignCss, /\.remarks-app\s+\.home-search-ai-row\b/);
+  assert.doesNotMatch(redesignCss, /\.home-search__ai\b/);
+});
+
+test("PopupHome 与 SidebarHome 输入搜索词时顶栏仅保留清除按钮，并将 AI 查找作为下方展开面板底部动作行", () => {
+  const mountWithQuery = (componentPath) => {
+    const state = [];
+    let cursor = 0;
+    const exports = transpileComponent(
+      componentPath,
+      {
+        react: {
+          useEffect() {},
+          useLayoutEffect() {},
+          useMemo: (fn) => fn(),
+          useRef: (value) => ({ current: value }),
+          useState(initial) {
+            const index = cursor++;
+            if (state.length <= index) state[index] = typeof initial === "function" ? initial() : initial;
+            return [
+              state[index],
+              (next) => {
+                state[index] = typeof next === "function" ? next(state[index]) : next;
+              },
+            ];
+          },
+        },
+        "react/jsx-runtime": require("react/jsx-runtime"),
+        "react-router": {
+          Link: ({ to, children, ...props }) => ({ type: "a", props: { href: to, ...props, children } }),
+          useNavigate: () => () => {},
+        },
+        "lucide-react": require("lucide-react"),
+        "./TopNotice": { TopNotice: () => null, TopNotices: () => null },
+        "./PopupQuickCard": { PopupQuickCard: () => null },
+        "./SearchKeywordDropdown": {
+          SearchKeywordDropdown: ({ children }) => children({ ref: { current: null } }),
+        },
+        "./ScrollEdges": {
+          ScrollEdges: ({ children, ...props }) => ({ type: "div", props: { ...props, children } }),
+        },
+        "./SidebarHome": {
+          getCurrentPage: async () => null,
+          getHomeTaskVisual: () => ({ icon: () => null, tone: "blue" }),
+        },
+        "../services/history": { getFrequentBookmarks: async () => [], hasHistoryPermission: async () => false },
+        "../services/bookmarks": { getBookmarkFaviconUrl: () => "" },
+        "../services/semanticIndex": { getSemanticIndexMap: async () => ({}) },
+        "../services/impressionSearch": {
+          getImpressionMatchIcon: () => "",
+          isImpressionMatch: () => false,
+          searchBookmarksByImpression: () => [],
+        },
+        "../hooks/useDeepImpressionSearch": {
+          useDeepImpressionSearch: () => ({
+            state: { query: "", stage: "idle", expandedTerms: [] },
+            run() {},
+            cancel() {},
+            hasResult: false,
+            running: false,
+          }),
+        },
+        "../services/hostPermissions": { ensureRequiredHostPermission: async () => {} },
+        "../hooks/useDuplicateBookmarkIgnores": {
+          useDuplicateBookmarkIgnores: () => ({ entries: [], error: "" }),
+          useLinkHealthBookmarkIgnores: () => ({ entries: [], error: "" }),
+        },
+        "../services/bookmarkTasks": { countDuplicateGroups: () => 0, getLinkHealthProblemResults: () => [] },
+        "../services/currentPage": { saveCurrentPage: async () => ({ created: true }) },
+        "../services/homeTasks": {
+          getHomeTasks: () => ({ pendingCount: 0, tasks: [] }),
+          getOrganizeAction: () => ({ label: "开始智能整理", to: "/preview" }),
+        },
+        "../services/popupQuickCard": {
+          resolvePopupQuickTarget: () => ({
+            currentRecommendation: null,
+            latestOtherRecommendation: null,
+            isAnalyzingCurrent: false,
+            totalPendingCount: 0,
+          }),
+        },
+        "../services/sidePanel": { canOpenExtensionSidebar: () => true, openExtensionSidebar: async () => {} },
+        "../services/storage": {
+          getIgnoredManualTaskBookmarkIds: async () => [],
+          getLinkHealthReport: async () => null,
+          getPreviewPlan: async () => null,
+        },
+        "../services/previewTask": { getPreviewTask: async () => null },
+        "../services/rules": { sanitizeUrl: (url) => url },
+        "../store/useAppStore": {
+          useAppStore: () => ({
+            settings: DEFAULT_SETTINGS,
+            bookmarks: [],
+            pendingRecommendations: [],
+            lastReport: null,
+            loadAll() {},
+            loading: false,
+            error: "",
+          }),
+        },
+        "../services/whitelist": {
+          filterAvailableBookmarks: (items) => items,
+          getCurrentWhitelist: async () => ({ entries: [], index: null }),
+          whitelistFingerprint: () => "",
+        },
+      },
+      { window: { close() {}, location: { hash: "" } } }
+    );
+
+    const MockDropdown = ({ children }) => children({ ref: { current: null } });
+    const renderComponent = exports.PopupHome ?? exports.SidebarHome;
+    cursor = 0;
+    let tree = renderComponent({});
+    const dropdownEl = nodes(tree, (item) => typeof item.props?.children === "function")[0];
+    const initialForm = dropdownEl.props.children({ ref: { current: null } });
+    assert.equal(nodes(initialForm, (item) => item.type === "kbd").length, 0, `${componentPath} 未输入时不应展示快捷键标签`);
+    const input = nodes(initialForm, (item) => item.type === "input" && item.props["aria-label"] === "搜索书签")[0];
+    input.props.onChange({ target: { value: "配色灵感" } });
+    cursor = 0;
+    tree = renderComponent({});
+    const nextDropdownEl = nodes(tree, (item) => typeof item.props?.children === "function")[0];
+    const searchForm = nextDropdownEl.props.children({ ref: { current: null } });
+    void MockDropdown;
+    return { tree, searchForm };
+  };
+
+  for (const file of ["src/app/components/PopupHome.tsx", "src/app/components/SidebarHome.tsx"]) {
+    const { tree, searchForm } = mountWithQuery(file);
+    assert.equal(searchForm.props.className, "home-search");
+    const formButtons = nodes(searchForm, (item) => item.type === "button");
+    assert.equal(formButtons.length, 1, `${file} 顶栏输入后只应保留清除按钮`);
+    assert.equal(formButtons[0].props["aria-label"], "清除搜索");
+
+    const resultsSection = nodes(tree, (item) => item.type === "section" && item.props.className === "home-search-results")[0];
+    const aiRow = nodes(resultsSection, (item) => item.type === "button" && item.props.className === "home-search-ai-row")[0];
+    assert.ok(aiRow, `${file} 展开结果面板底部应包含 AI 查找命令动作行`);
+    assert.match(text(aiRow), /帮我找找/);
+    assert.match(text(aiRow), /Alt \+ Enter/);
+  }
+});
+
+
+

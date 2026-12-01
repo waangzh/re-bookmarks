@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type InputHTMLAttributes, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode, type RefObject } from "react";
 import { ArrowRight, Clock, PencilLine, Plus, X } from "lucide-react";
 import type { BookmarkImpressionMeta } from "../types";
 import { getTopImpressionKeywords } from "../services/semanticIndex";
@@ -13,13 +13,29 @@ type SearchKeywordDropdownProps = {
   semanticIndex: Record<string, BookmarkImpressionMeta>;
   inputRef?: RefObject<HTMLInputElement>;
   className?: string;
+  onOpenChange?: (open: boolean) => void;
   children: (inputProps: SearchInputProps) => ReactNode;
 };
 
-export function SearchKeywordDropdown({ query, onQueryChange, semanticIndex, inputRef, className = "", children }: SearchKeywordDropdownProps) {
+const CLOSE_TRANSITION_MS = 230;
+
+function prefersReducedMotion() {
+  return typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+}
+
+export function SearchKeywordDropdown({
+  query,
+  onQueryChange,
+  semanticIndex,
+  inputRef,
+  className = "",
+  onOpenChange,
+  children,
+}: SearchKeywordDropdownProps) {
   const localInputRef = useRef<HTMLInputElement>(null);
   const searchRef = inputRef ?? localInputRef;
   const shellRef = useRef<HTMLDivElement>(null);
+  const newKeywordRef = useRef<HTMLInputElement>(null);
   const dropdownId = useId();
   const [focused, setFocused] = useState(false);
   const [savedKeywords, setSavedKeywords] = useState<string[] | null>(null);
@@ -28,11 +44,45 @@ export function SearchKeywordDropdown({ query, onQueryChange, semanticIndex, inp
   const [newKeyword, setNewKeyword] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [maxHeight, setMaxHeight] = useState(360);
-  const [above, setAbove] = useState(false);
-  const open = focused && !query.trim();
+  const [closing, setClosing] = useState(false);
+
+  const hasQuery = Boolean(query.trim());
+  const open = focused && !hasQuery;
+  const wasOpenRef = useRef(open);
+  const hadQueryRef = useRef(hasQuery);
+  const skipEnterTransition = open && hadQueryRef.current;
+
   const automaticKeywords = useMemo(() => getTopImpressionKeywords(semanticIndex, 6), [semanticIndex]);
   const keywords = savedKeywords ?? automaticKeywords;
+
+  useEffect(() => {
+    onOpenChange?.(open);
+  }, [onOpenChange, open]);
+
+  useEffect(() => {
+    if (open && editing) {
+      newKeywordRef.current?.focus();
+    }
+  }, [editing, open]);
+
+  useEffect(() => {
+    const prevOpen = wasOpenRef.current;
+    wasOpenRef.current = open;
+    hadQueryRef.current = hasQuery;
+
+    if (open) {
+      setClosing(false);
+      return;
+    }
+    if (hasQuery || !prevOpen || prefersReducedMotion()) {
+      setClosing(false);
+      return;
+    }
+
+    setClosing(true);
+    const timer = window.setTimeout(() => setClosing(false), CLOSE_TRANSITION_MS);
+    return () => window.clearTimeout(timer);
+  }, [hasQuery, open]);
 
   useEffect(() => {
     let alive = true;
@@ -43,8 +93,9 @@ export function SearchKeywordDropdown({ query, onQueryChange, semanticIndex, inp
       if (area === "local" && changes[STORAGE_KEYS.homeSearchKeywords]) load();
     };
     load();
-    chrome.storage?.onChanged?.addListener(changed);
-    return () => { alive = false; chrome.storage?.onChanged?.removeListener(changed); };
+    const storageChanged = typeof chrome === "undefined" ? undefined : chrome.storage?.onChanged;
+    storageChanged?.addListener(changed);
+    return () => { alive = false; storageChanged?.removeListener(changed); };
   }, []);
 
   useEffect(() => {
@@ -62,31 +113,15 @@ export function SearchKeywordDropdown({ query, onQueryChange, semanticIndex, inp
   useEffect(() => {
     if (!focused) return;
     const close = (event: PointerEvent) => {
-      if (!shellRef.current?.contains(event.target as Node)) setFocused(false);
+      if (!shellRef.current?.contains(event.target as Node)) {
+        setEditing(false);
+        setError("");
+        setFocused(false);
+      }
     };
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
   }, [focused]);
-
-  useLayoutEffect(() => {
-    if (!open) return;
-    const measure = () => {
-      const rect = shellRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      const spaceAbove = rect.top - 8;
-      const spaceBelow = window.innerHeight - rect.bottom - 8;
-      const opensAbove = spaceBelow < 120 && spaceAbove > spaceBelow;
-      setAbove(opensAbove);
-      setMaxHeight(Math.max(0, Math.min(360, opensAbove ? spaceAbove : spaceBelow)));
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    window.addEventListener("scroll", measure, true);
-    return () => {
-      window.removeEventListener("resize", measure);
-      window.removeEventListener("scroll", measure, true);
-    };
-  }, [open]);
 
   const saveKeywords = async () => {
     const next = [...draft, newKeyword].map((keyword) => keyword.trim()).filter(Boolean);
@@ -114,49 +149,161 @@ export function SearchKeywordDropdown({ query, onQueryChange, semanticIndex, inp
     setNewKeyword("");
   };
 
-  return <div ref={shellRef} className={`home-search-shell${open ? " home-search-shell--open" : ""}${open && above ? " home-search-shell--above" : ""} ${className}`}
-    onFocus={() => setFocused(true)}
-    onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false); }}
-    onKeyDown={(event) => {
-      if (event.nativeEvent.isComposing) return;
-      if (event.key === "Escape") {
+  const renderDrawer = open || (closing && !hasQuery);
+
+  return (
+    <div
+      ref={shellRef}
+      className={`home-search-shell${open ? " home-search-shell--open" : ""}${closing && !open ? " home-search-shell--closing" : ""}${className ? ` ${className}` : ""}`}
+      onFocus={() => setFocused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setEditing(false);
+          setError("");
+          setFocused(false);
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.nativeEvent.isComposing) return;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          if (editing) {
+            setEditing(false);
+            setError("");
+            searchRef.current?.focus();
+            return;
+          }
+          onQueryChange("");
+          searchRef.current?.focus();
+          setFocused(false);
+          return;
+        }
+        if (editing || query.trim() || !["ArrowDown", "ArrowUp"].includes(event.key)) return;
         event.preventDefault();
-        onQueryChange("");
-        setEditing(false);
-        searchRef.current?.focus();
-        setFocused(false);
-        return;
-      }
-      if (editing || query.trim() || !["ArrowDown", "ArrowUp"].includes(event.key)) return;
-      event.preventDefault();
-      if (!open) { setFocused(true); return; }
-      const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>(".home-search-suggestion, .home-search-edit"));
-      const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
-      const next = index < 0 ? (event.key === "ArrowDown" ? 0 : buttons.length - 1) : (index + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length;
-      buttons[next]?.focus();
-    }}>
-    {children({ ref: searchRef, onClick: () => setFocused(true), role: "combobox", "aria-expanded": open, "aria-controls": open ? dropdownId : undefined, "aria-haspopup": "dialog", "aria-autocomplete": "none", autoComplete: "off" })}
-    {open && <ScrollEdges id={dropdownId} className={`home-search-dropdown${above ? " is-above" : ""}`} role="dialog" aria-label="快捷搜索标签" style={{ maxHeight }}>
-      <div className="scroll-edges__viewport">
-        {editing ? <div className="home-keyword-editor">
-          {draft.map((keyword, index) => <div className="home-keyword-editor__row" key={index}>
-            <input aria-label={`编辑标签 ${index + 1}`} value={keyword} maxLength={40} onChange={(event) => setDraft((current) => current.map((item, i) => i === index ? event.target.value : item))} />
-            <button type="button" aria-label={`删除标签 ${keyword || index + 1}`} onClick={() => setDraft((current) => current.filter((_, i) => i !== index))}><X aria-hidden="true" /></button>
-          </div>)}
-          <div className="home-keyword-editor__row">
-            <input aria-label="新标签" placeholder="输入新标签" maxLength={40} value={newKeyword} onChange={(event) => setNewKeyword(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); addKeyword(); } }} />
-            <button type="button" onClick={addKeyword}><Plus aria-hidden="true" />添加</button>
+        if (!open) { setFocused(true); return; }
+        const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>(".home-search-suggestion, .home-search-edit"));
+        if (!buttons.length) return;
+        const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        const next = index < 0 ? (event.key === "ArrowDown" ? 0 : buttons.length - 1) : (index + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length;
+        buttons[next]?.focus();
+      }}
+    >
+      {children({
+        ref: searchRef,
+        onClick: () => setFocused(true),
+        role: "combobox",
+        "aria-expanded": open,
+        "aria-controls": open ? dropdownId : undefined,
+        "aria-haspopup": "dialog",
+        "aria-autocomplete": "none",
+        autoComplete: "off",
+      })}
+      {renderDrawer && (
+        <div
+          className={`home-search-drawer${open ? " is-expanded" : " is-closing"}${skipEnterTransition ? " is-instant" : ""}`}
+          aria-hidden={!open || undefined}
+        >
+          <div className="home-search-drawer__inner">
+            <ScrollEdges id={open ? dropdownId : undefined} className="home-search-dropdown" role={open ? "dialog" : undefined} aria-label={open ? "快捷搜索标签" : undefined}>
+              <div className="scroll-edges__viewport">
+                {editing ? (
+                  <div className="home-keyword-editor">
+                    {draft.map((keyword, index) => (
+                      <div className="home-keyword-editor__row" key={index}>
+                        <input
+                          aria-label={`编辑标签 ${index + 1}`}
+                          value={keyword}
+                          maxLength={40}
+                          tabIndex={open ? undefined : -1}
+                          onChange={(event) => setDraft((current) => current.map((item, i) => (i === index ? event.target.value : item)))}
+                        />
+                        <button
+                          type="button"
+                          tabIndex={open ? undefined : -1}
+                          aria-label={`删除标签 ${keyword || index + 1}`}
+                          onClick={() => setDraft((current) => current.filter((_, i) => i !== index))}
+                        >
+                          <X aria-hidden="true" />
+                        </button>
+                      </div>
+                    ))}
+                    <div className="home-keyword-editor__row">
+                      <input
+                        ref={newKeywordRef}
+                        aria-label="新标签"
+                        placeholder="输入新标签"
+                        maxLength={40}
+                        value={newKeyword}
+                        tabIndex={open ? undefined : -1}
+                        onChange={(event) => setNewKeyword(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                            event.preventDefault();
+                            addKeyword();
+                          }
+                        }}
+                      />
+                      <button type="button" className="home-keyword-editor__add" tabIndex={open ? undefined : -1} onClick={addKeyword}>
+                        <Plus aria-hidden="true" />添加
+                      </button>
+                    </div>
+                    {error && <p role="alert">{error}</p>}
+                    <div className="home-keyword-editor__actions">
+                      <button type="button" tabIndex={open ? undefined : -1} disabled={saving} onClick={() => { searchRef.current?.focus(); setEditing(false); setError(""); }}>
+                        取消
+                      </button>
+                      <button type="button" tabIndex={open ? undefined : -1} disabled={saving} onClick={() => void saveKeywords()}>
+                        {saving ? "保存中…" : "保存"}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    {keywords.length > 0 ? (
+                      keywords.map((keyword, index) => (
+                        <button
+                          className="home-search-suggestion"
+                          key={keyword}
+                          type="button"
+                          tabIndex={open ? undefined : -1}
+                          style={{ "--item-index": index } as CSSProperties}
+                          onClick={() => {
+                            onQueryChange(keyword);
+                            searchRef.current?.focus();
+                          }}
+                        >
+                          <Clock aria-hidden="true" />
+                          <span>{keyword}</span>
+                          <ArrowRight aria-hidden="true" />
+                        </button>
+                      ))
+                    ) : (
+                      <p className="home-search-dropdown__empty">暂无快捷标签，可添加常用搜索词</p>
+                    )}
+                    <div className="home-search-dropdown__footer">
+                      <button
+                        className="home-search-edit"
+                        type="button"
+                        tabIndex={open ? undefined : -1}
+                        style={{ "--item-index": Math.min(keywords.length, 6) } as CSSProperties}
+                        onClick={() => {
+                          setDraft([...keywords]);
+                          setNewKeyword("");
+                          setError("");
+                          setEditing(true);
+                        }}
+                      >
+                        <PencilLine aria-hidden="true" />
+                        <span>编辑标签</span>
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            </ScrollEdges>
           </div>
-          {error && <p role="alert">{error}</p>}
-          <div className="home-keyword-editor__actions">
-            <button type="button" disabled={saving} onClick={() => { searchRef.current?.focus(); setEditing(false); setError(""); }}>取消</button>
-            <button type="button" disabled={saving} onClick={() => void saveKeywords()}>{saving ? "保存中…" : "保存"}</button>
-          </div>
-        </div> : <>
-          {keywords.map((keyword) => <button className="home-search-suggestion" key={keyword} type="button" onClick={() => { onQueryChange(keyword); searchRef.current?.focus(); }}><Clock aria-hidden="true" /><span>{keyword}</span><ArrowRight aria-hidden="true" /></button>)}
-          <div className="home-search-dropdown__footer"><button className="home-search-edit" type="button" onClick={() => { setDraft([...keywords]); setNewKeyword(""); setError(""); setEditing(true); }}><PencilLine aria-hidden="true" /><span>编辑标签</span></button></div>
-        </>}
-      </div>
-    </ScrollEdges>}
-  </div>;
+        </div>
+      )}
+    </div>
+  );
 }

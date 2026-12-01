@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "react-router";
 import { TopNotice, TopNotices } from "./TopNotice";
 import {
@@ -24,7 +24,6 @@ import {
   Settings,
   Sparkles,
   X,
-  BrainCircuit,
   Zap,
 } from "lucide-react";
 import type { BookmarkImpressionMeta, BookmarkLinkHealthReport, BookmarkNode, FrequentBookmark, PreviewTaskCache } from "../types";
@@ -534,39 +533,71 @@ export function SidebarHome({ showAllTasks = false, compact = false }: { showAll
             if (!event.repeat) void handleDeepSearch();
           }
         }} aria-label="搜索书签" placeholder="搜索标题、网址或用途" />
-        {query ? <>
-          <button type="button" className="home-search__ai" onClick={() => void handleDeepSearch()} aria-disabled={!queryText || searching} aria-keyshortcuts="Alt+Enter" title="用 AI 根据描述查找书签（Alt + Enter）">
-            {searching ? <LoaderCircle className="home-action-spinner" aria-hidden="true" /> : <BrainCircuit aria-hidden="true" />}
-            <span>帮我找找</span>
-          </button>
+        {query && (
           <button type="button" onClick={() => { changeQuery(""); searchRef.current?.focus(); }} aria-label="清除搜索"><X aria-hidden="true" /></button>
-        </> : <kbd>Ctrl / ⌘ K</kbd>}
+        )}
       </form>
       )}
       </SearchKeywordDropdown>
-      {queryText && <section className="home-search-results" aria-label="搜索结果" aria-live="polite">
-        <ScrollEdges className="home-search-results__list" resetKey={queryText}>
-          <div className="scroll-edges__viewport">
-            {searchMatches.length ? searchMatches.slice(0, 5).map((result) => {
-              const bookmark = bookmarks.find((item) => item.id === result.bookmark.id);
-              if (!bookmark) return null;
-              const path = bookmark.path.join(" / ") || getDomain(bookmark.url);
-              return <a key={bookmark.id} href={bookmark.url} target="_blank" rel="noreferrer" className="home-search-result"><MiniFavicon title={bookmark.title} url={bookmark.url} /><span><strong title={bookmark.title}>{bookmark.title || "未命名书签"}</strong><small title={path}>{path}</small>{result.matchHint && isImpressionMatch(result) && <em className="home-search-result__match">{getImpressionMatchIcon(result)} {result.matchHint}{result.healed && <i className="impression-healed-badge"><Zap aria-hidden="true" />已记住该印象</i>}</em>}{!result.matchHint && result.displayTags.length > 0 && <span className="home-search-result__tags">{result.displayTags.slice(0, 3).map((tag) => <b key={tag}>{tag}</b>)}</span>}</span><ArrowRight aria-hidden="true" /></a>;
-            }) : <p>{loading ? "正在读取书签…" : searching ? "本地未找到匹配的书签" : "没有找到匹配的书签"}</p>}
+      {queryText && (
+        <div className="home-search-drawer is-expanded">
+          <div className="home-search-drawer__inner">
+            <section className="home-search-results" aria-label="搜索结果" aria-live="polite">
+              <ScrollEdges className="home-search-results__list" resetKey={queryText}>
+                <div className="scroll-edges__viewport">
+                  {searchMatches.length ? searchMatches.slice(0, 5).map((result, index) => {
+                    const bookmark = bookmarks.find((item) => item.id === result.bookmark.id);
+                    if (!bookmark) return null;
+                    const path = bookmark.path.join(" / ") || getDomain(bookmark.url);
+                    return <a key={bookmark.id} href={bookmark.url} target="_blank" rel="noreferrer" className="home-search-result" style={{ "--item-index": index } as CSSProperties}><MiniFavicon title={bookmark.title} url={bookmark.url} /><span><strong title={bookmark.title}>{bookmark.title || "未命名书签"}</strong><small title={path}>{path}</small>{result.matchHint && isImpressionMatch(result) && <em className="home-search-result__match">{getImpressionMatchIcon(result)} {result.matchHint}{result.healed && <i className="impression-healed-badge"><Zap aria-hidden="true" />已记住该印象</i>}</em>}{!result.matchHint && result.displayTags.length > 0 && <span className="home-search-result__tags">{result.displayTags.slice(0, 3).map((tag) => <b key={tag}>{tag}</b>)}</span>}</span><ArrowRight aria-hidden="true" /></a>;
+                  }) : <p>{loading ? "正在读取书签…" : searching ? "本地未找到匹配的书签" : "没有找到匹配的书签"}</p>}
+                </div>
+              </ScrollEdges>
+              <div className="home-search-ai-bar">
+                <button
+                  type="button"
+                  className="home-search-ai-row"
+                  onClick={() => void handleDeepSearch()}
+                  aria-disabled={searching}
+                  aria-keyshortcuts="Alt+Enter"
+                  title="用 AI 根据描述查找书签（Alt + Enter）"
+                >
+                  {searching ? (
+                    <LoaderCircle className="home-action-spinner" aria-hidden="true" />
+                  ) : (
+                    <Sparkles aria-hidden="true" />
+                  )}
+                  <span className="home-search-ai-row__text">
+                    <strong>
+                      {searching
+                        ? deepSearchState.stage === "expanding"
+                          ? "正在联想相关网站…"
+                          : "正在筛选更匹配的书签…"
+                        : "帮我找找"}
+                    </strong>
+                    {!searching && <small>按用途或印象 AI 查找</small>}
+                  </span>
+                  {!searching && <kbd>Alt + Enter</kbd>}
+                </button>
+                {searching && (
+                  <button type="button" className="home-search-ai-stop" onClick={cancelDeepSearch}>
+                    停止
+                  </button>
+                )}
+              </div>
+              {searchMatches.length > 0 && (
+                <Link to={`/manage?search=${encodeURIComponent(queryText)}`} className="home-search-more">查看全部 {searchMatches.length} 条结果 <ArrowRight aria-hidden="true" /></Link>
+              )}
+            </section>
+            {(searchError || (searchIsCurrent && (deepSearchState.expandedTerms.length > 0 || (!searching && deepSearchState.stage !== "idle")))) && (
+              <div className={`home-deep-status${searchError ? " home-deep-status--error" : ""}`} role="status">
+                <span>{searchError ? `AI 查找失败：${searchError}` : searching ? "AI 已联想关键词" : "AI 查找完成"}</span>
+                {!searchError && deepSearchState.expandedTerms.length > 0 && (
+                  <span className="home-deep-status__terms">{deepSearchState.expandedTerms.map((term) => <b key={term}>{term}</b>)}</span>
+                )}
+              </div>
+            )}
           </div>
-        </ScrollEdges>
-        {searchMatches.length > 0 && (
-          <Link to={`/manage?search=${encodeURIComponent(queryText)}`} className="home-search-more">查看全部 {searchMatches.length} 条结果 <ArrowRight aria-hidden="true" /></Link>
-        )}
-      </section>}
-      {queryText && (searchError || (searchIsCurrent && deepSearchState.stage !== "idle")) && (
-        <div className={`home-deep-status${searchError ? " home-deep-status--error" : ""}`} role="status">
-          <span>{searchError ? `AI 查找失败：${searchError}` : searching
-            ? deepSearchState.stage === "expanding" ? "正在联想相关网站…" : "正在筛选更匹配的书签…"
-            : "AI 查找完成"}</span>
-          {!searchError && deepSearchState.expandedTerms.length > 0 && (
-            <span className="home-deep-status__terms">{deepSearchState.expandedTerms.map((term) => <b key={term}>{term}</b>)}</span>
-          )}
         </div>
       )}
       </div>
