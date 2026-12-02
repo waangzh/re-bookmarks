@@ -202,6 +202,7 @@ function optionsHarness(settings, storage, provider) {
     "./Select": { Select: () => null },
     "./Switch": { Switch: () => null },
     "./AIProtocolFields": { AIProtocolFields: () => null },
+    "./ModelOptionsList": { ModelOptionsList: () => null },
     "../services/aiProvider": provider,
     "../services/history": {},
     "../services/previewTask": { requestClearPreviewTask: async () => {} },

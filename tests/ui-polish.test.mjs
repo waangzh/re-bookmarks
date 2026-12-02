@@ -549,6 +549,7 @@ test("ReviewWorkbench 展示可撤销悬浮 Toast 且披露面板支持平滑关
     "../services/previewReview": { buildPreviewRiskAnalysis, derivePreviewReview, pathKey: (p) => p.join(" / ") },
     "../services/previewSafety": { getPlanSummary: () => ({ moveCount: 1 }) },
     "./PreviewDialog": { PreviewDialog: () => null },
+    "./AIUsageBar": { AIUsageBar: () => null },
   }, {
     window: {
       matchMedia: () => ({ matches: false }),

@@ -67,6 +67,7 @@ function harness(options = {}) {
       };
       if (id === "react/jsx-runtime" || id === "lucide-react") return require(id);
       if (id === "./PageHeading") return { PageHeading: () => null };
+      if (id === "./TopNotice") return { TopNotice: function TopNotice() {}, TopNotices: function TopNotices() {} };
       assert.equal(id, "../services/habits");
       return {
         getFolderHabitProfile: async () => structuredClone(fixture),
@@ -157,8 +158,9 @@ test("a failed save retains the edited path, open editor, and error feedback", a
   const tree = view.render();
   const builder = nodes(tree, (node) => node.type?.name === "FolderPathBuilder")[0];
   assert.equal(builder.props.value[0], "New research");
-  assert.equal(nodes(tree, (node) => node.props.role === "alert").length, 1);
-  assert.ok(text(tree).includes("Simulated storage write failure"));
+  const errorNotices = nodes(tree, (node) => node.type?.name === "TopNotice" && node.props.tone === "error");
+  assert.equal(errorNotices.length, 1);
+  assert.equal(errorNotices[0].props.message, "Simulated storage write failure");
   assert.equal(view.saved.length, 0);
 });
 
@@ -192,7 +194,7 @@ test("deleting a preceding rule closes the editor without losing the remaining p
 
 test("adding a parent rule opens its group and path editor without persisting", async () => {
   const view = harness();
-  view.click("新建父分类");
+  view.click("添加父分类");
   const group = nodes(view.render(), (node) => node.props.className === "habit-folder-group" && node.key === "未命名分类")[0];
   assert.ok(group);
   assert.equal(group.props.open, true);
