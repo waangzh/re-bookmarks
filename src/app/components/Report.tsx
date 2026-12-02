@@ -21,6 +21,7 @@ import { reapplyLastOrganize, undoLastOrganize } from "../services/organizer";
 import { getBookmarkFaviconUrl } from "../services/bookmarks";
 import { REPORT_HISTORY_LIMIT } from "../services/storage";
 import { useAppStore } from "../store/useAppStore";
+import { AIUsageBar, formatTokenCount } from "./AIUsageBar";
 import { CollapsibleSection } from "./CollapsibleSection";
 
 type BusyAction = "undo" | "reapply" | null;
@@ -34,10 +35,6 @@ type ReportTargetFolderNode = {
   children: ReportTargetFolderNode[];
   bookmarks: MovePlan[];
 };
-
-function formatTokenCount(value: number) {
-  return new Intl.NumberFormat("zh-CN").format(value);
-}
 
 function formatReportTime(value: number) {
   return new Intl.DateTimeFormat("zh-CN", {
@@ -389,15 +386,12 @@ export function Report() {
         </section>
 
         {selectedReport.tokenUsage && (
-          <details className="token-usage-highlight">
-            <summary><span className="token-usage-highlight__label">AI 用量</span> {formatTokenCount(selectedReport.tokenUsage.totalTokens)} Token</summary>
-            <div className="token-usage-highlight__details">
-              <span>
-                输入 {formatTokenCount(selectedReport.tokenUsage.promptTokens)} / 输出{" "}
-                {formatTokenCount(selectedReport.tokenUsage.completionTokens)}
-              </span>
-            </div>
-          </details>
+          <AIUsageBar
+            key={selectedReport.id}
+            usage={selectedReport.tokenUsage}
+            model={selectedReport.model}
+            itemCount={selectedReport.movePlan.length}
+          />
         )}
 
         <section className="extension-section">

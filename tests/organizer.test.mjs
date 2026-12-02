@@ -78,3 +78,11 @@ test("移动后最终备份写失败，事前持久化的目标仍能支持安�
   assert.equal(undo.movedCount, 1);
   assert.equal(mock.find("a").parentId, "source");
 });
+
+test("整理报告保存模型名称、请求批次数与缓存命中统计", async () => {
+  setupBrowser();
+  const usage = { promptTokens: 1000, completionTokens: 200, totalTokens: 1200, cachedTokens: 500, requestCount: 2 };
+  const report = await executeMovePlans([plan("a", "中文资料")], usage, { model: "deepseek-chat" });
+  assert.equal(report.model, "deepseek-chat");
+  assert.deepEqual(report.tokenUsage, usage);
+});

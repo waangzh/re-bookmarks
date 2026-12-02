@@ -342,7 +342,7 @@ export function Onboarding({ defaultView = "popup" }: OnboardingProps) {
     setMessage("");
     try {
       await saveSampleCorrections(reviewedSamplePlans);
-      await executeMovePlans(reviewedSamplePlans, sampleTokenUsage);
+      await executeMovePlans(reviewedSamplePlans, sampleTokenUsage, { model: draft.provider.model });
       await Promise.all([
         clearPreviewPlan(),
         requestClearPreviewTask(),

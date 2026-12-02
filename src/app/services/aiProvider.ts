@@ -413,21 +413,68 @@ function normalizeClassificationDecision(value: unknown, categoryPath: string[])
     : "existing_folder" as const;
 }
 
+function extractCachedTokens(usage: Record<string, unknown>, promptTokens: number): number | undefined {
+  const promptDetails = recordOf(usage.prompt_tokens_details);
+  const inputDetails = recordOf(usage.input_tokens_details);
+  const candidates = [
+    promptDetails.cached_tokens,
+    promptDetails.cache_read_input_tokens,
+    promptDetails.cache_read_tokens,
+    inputDetails.cached_tokens,
+    inputDetails.cache_read_input_tokens,
+    inputDetails.cache_read_tokens,
+    usage.prompt_cache_hit_tokens,
+    usage.cached_tokens,
+    usage.cache_read_input_tokens,
+    usage.cache_read_tokens,
+    usage.cache_hit_tokens,
+    usage.cached_content_token_count,
+    usage.cachedContentTokenCount,
+    usage.cachedTokens,
+  ];
+
+  for (const raw of candidates) {
+    if (raw === undefined || raw === null || raw === "") continue;
+    const value = Number(raw);
+    if (Number.isFinite(value) && value >= 0) {
+      const rounded = Math.round(value);
+      return promptTokens > 0 ? Math.min(promptTokens, rounded) : rounded;
+    }
+  }
+
+  return undefined;
+}
+
 function normalizeTokenUsage(value: unknown): TokenUsage | undefined {
   if (!value || typeof value !== "object") return undefined;
   const usage = value as Record<string, unknown>;
-  const promptTokens = Number(usage.prompt_tokens ?? usage.input_tokens ?? usage.promptTokens ?? 0);
+  const rawInputTokens = Number(usage.prompt_tokens ?? usage.input_tokens ?? usage.promptTokens ?? 0);
+  const anthropicCacheRead = usage.prompt_tokens === undefined && usage.cache_read_input_tokens !== undefined
+    ? Math.max(0, Number(usage.cache_read_input_tokens) || 0)
+    : 0;
+  const anthropicCacheCreate = usage.prompt_tokens === undefined && usage.cache_creation_input_tokens !== undefined
+    ? Math.max(0, Number(usage.cache_creation_input_tokens) || 0)
+    : 0;
+  const promptTokens = (Number.isFinite(rawInputTokens) ? rawInputTokens : 0) + anthropicCacheRead + anthropicCacheCreate;
   const completionTokens = Number(usage.completion_tokens ?? usage.output_tokens ?? usage.completionTokens ?? 0);
-  const totalTokens = Number(usage.total_tokens ?? usage.totalTokens ?? promptTokens + completionTokens);
+  const totalTokens = Number(
+    usage.total_tokens ?? usage.totalTokens ?? promptTokens + (Number.isFinite(completionTokens) ? completionTokens : 0)
+  );
 
   if (![promptTokens, completionTokens, totalTokens].some((item) => Number.isFinite(item) && item > 0)) {
     return undefined;
   }
 
+  const normalizedPrompt = Number.isFinite(promptTokens) && promptTokens > 0 ? Math.round(promptTokens) : 0;
+  const normalizedCompletion = Number.isFinite(completionTokens) && completionTokens > 0 ? Math.round(completionTokens) : 0;
+  const normalizedTotal = Number.isFinite(totalTokens) && totalTokens > 0 ? Math.round(totalTokens) : normalizedPrompt + normalizedCompletion;
+  const cachedTokens = extractCachedTokens(usage, normalizedPrompt);
+
   return {
-    promptTokens: Number.isFinite(promptTokens) ? promptTokens : 0,
-    completionTokens: Number.isFinite(completionTokens) ? completionTokens : 0,
-    totalTokens: Number.isFinite(totalTokens) ? totalTokens : 0,
+    promptTokens: normalizedPrompt,
+    completionTokens: normalizedCompletion,
+    totalTokens: normalizedTotal,
+    ...(cachedTokens !== undefined ? { cachedTokens } : {}),
   };
 }
 
@@ -977,7 +1024,10 @@ function parseCompletionResponse(value: unknown, protocol: AIProtocol) {
   }
   const content = texts.join("");
   const refusal = refusals.join("\n") || undefined;
-  return { content, finishReason, refusal, tokenUsage: normalizeTokenUsage(data.usage) };
+  const rawUsage = data.usage ?? recordOf(data.response).usage;
+  const tokenUsage = normalizeTokenUsage(rawUsage);
+  if (rawUsage) debugAI("token usage", { raw: rawUsage, normalized: tokenUsage });
+  return { content, finishReason, refusal, tokenUsage };
 }
 
 async function chatCompletion(

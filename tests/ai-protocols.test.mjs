@@ -202,3 +202,45 @@ test("storage persists protocol, independent paths and temperature choice withou
     assert.equal(reloaded.providerConfigs.custom[field], updated[field]);
   }
 });
+
+test("normalizes cached prompt tokens across Chat Completions, Responses and DeepSeek usage shapes", async () => {
+  const cases = [
+    {
+      protocol: "chat_completions",
+      payload: chatAnswer(answer, {
+        usage: { prompt_tokens: 120, completion_tokens: 30, total_tokens: 150, prompt_tokens_details: { cached_tokens: 90 } },
+      }),
+      expected: { promptTokens: 120, completionTokens: 30, totalTokens: 150, cachedTokens: 90 },
+    },
+    {
+      protocol: "responses",
+      payload: responsesAnswer(answer, {
+        usage: { input_tokens: 200, output_tokens: 40, total_tokens: 240, input_tokens_details: { cached_tokens: 0 } },
+      }),
+      expected: { promptTokens: 200, completionTokens: 40, totalTokens: 240, cachedTokens: 0 },
+    },
+    {
+      protocol: "chat_completions",
+      payload: chatAnswer(answer, {
+        usage: { prompt_tokens: 100, completion_tokens: 25, total_tokens: 125, prompt_cache_hit_tokens: 64 },
+      }),
+      expected: { promptTokens: 100, completionTokens: 25, totalTokens: 125, cachedTokens: 64 },
+    },
+    {
+      protocol: "chat_completions",
+      payload: chatAnswer(answer, {
+        usage: { input_tokens: 60, cache_read_input_tokens: 140, cache_creation_input_tokens: 0, output_tokens: 50 },
+      }),
+      expected: { promptTokens: 200, completionTokens: 50, totalTokens: 250, cachedTokens: 140 },
+    },
+  ];
+
+  for (const item of cases) {
+    network(item.payload);
+    let usage;
+    await provider.classifyWithAI({ ...config, apiProtocol: item.protocol }, bookmarks, {
+      onTokenUsage: (value) => { usage = value; },
+    });
+    assert.deepEqual(usage, item.expected);
+  }
+});

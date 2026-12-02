@@ -627,7 +627,7 @@ textarea {
   margin-top: 16px;
 }
 
-.extension-page--report .token-usage-highlight + .extension-section,
+.extension-page--report .ai-usage-bar + .extension-section,
 .extension-page--report .extension-success + .extension-section {
   margin-top: 14px;
 }
@@ -1581,44 +1581,6 @@ textarea {
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 2px;
-}
-
-.token-usage-highlight {
-  display: block;
-  min-width: 0;
-  border: 1px solid var(--remarks-purple-border);
-  border-radius: 10px;
-  background: var(--remarks-purple-soft);
-  color: var(--remarks-purple);
-  padding: 8px 10px;
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.token-usage-highlight summary {
-  cursor: pointer;
-}
-
-.token-usage-highlight__details {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-  margin-top: 10px;
-}
-
-.token-usage-highlight__label {
-  border-radius: 999px;
-  background: var(--remarks-purple-solid);
-  color: var(--remarks-on-accent);
-  padding: 4px 8px;
-  font-weight: 600;
-}
-
-.token-usage-highlight strong {
-  color: var(--remarks-purple);
-  font-size: 18px;
-  line-height: 1;
 }
 
 .extension-list {

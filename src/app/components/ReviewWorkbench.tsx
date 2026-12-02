@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2, ChevronDown, Folder, FolderPlus, RefreshCw, R
 import type { MovePlan, PreviewFrameworkDecision, PreviewPlanDecision, PreviewRiskItem, Settings, TokenUsage } from "../types";
 import { buildPreviewRiskAnalysis, derivePreviewReview, pathKey } from "../services/previewReview";
 import { getPlanSummary } from "../services/previewSafety";
+import { AIUsageBar } from "./AIUsageBar";
 import { PreviewDialog } from "./PreviewDialog";
 
 type Analysis = ReturnType<typeof buildPreviewRiskAnalysis>;
@@ -404,11 +405,18 @@ export function ReviewWorkbench(props: Props) {
         </div>
         <Link to="/options">查看设置 <ArrowRight size={13} aria-hidden="true" /></Link>
       </div>
+      {props.tokenUsage && (
+        <AIUsageBar
+          variant="grouped"
+          usage={props.tokenUsage}
+          model={props.model}
+          itemCount={review.items.length}
+        />
+      )}
       <ReviewDisclosure className="review-details" summary={<><strong>方案详情与执行说明</strong> <ChevronDown size={15} aria-hidden="true" /></>}>
         <div className="review-details__body review-details__notes">
           {props.cacheMessage && <p>{props.cacheMessage}</p>}
-          <p>本次模型：{props.model || "缓存未记录"}</p>
-          {props.tokenUsage && <p>Token：{props.tokenUsage.totalTokens.toLocaleString()}，输入 {props.tokenUsage.promptTokens.toLocaleString()} / 输出 {props.tokenUsage.completionTokens.toLocaleString()}</p>}
+          {(!props.tokenUsage || !props.model) && <p>本次模型：{props.model || "缓存未记录"}</p>}
           <p>整理前创建完整本地备份，失败则停止。只执行批准的移动，执行后前往报告查看成功与失败详情。</p>
           <p>会清理本次移动后变空的源目录、空祖先与新建空目录；撤销可移回原目录，但不恢复原排序。</p>
           <p>删除或变化项会在执行前再次校验；已不存在的书签不计入有效参与数。</p>

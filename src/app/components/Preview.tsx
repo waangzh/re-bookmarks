@@ -974,6 +974,7 @@ export function Preview() {
           bookmarkCount: nextPlans.length,
           whitelistFingerprint: fingerprint,
           organizeMode,
+          model: selectedModel || undefined,
           movePlan: nextPlans,
           tokenUsage,
         }),
@@ -1036,7 +1037,7 @@ export function Preview() {
     setPhase("submitting");
     try {
       await executeMovePlans(review.items.map(({ plan }) => ({ ...plan, keepInPlace: review.effective[plan.bookmarkId] !== "move",
-        preferenceFingerprint: plan.preferenceFingerprint ?? getPreferenceFingerprint(plan, preferenceProfile, fixedRules) })), tokenUsage);
+        preferenceFingerprint: plan.preferenceFingerprint ?? getPreferenceFingerprint(plan, preferenceProfile, fixedRules) })), tokenUsage, { model: selectedModel || undefined });
       await Promise.all([clearPreviewPlan(), requestClearPreviewTask()]);
       await loadAll();
       navigate("/report");

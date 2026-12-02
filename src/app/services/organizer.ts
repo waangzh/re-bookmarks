@@ -146,6 +146,10 @@ function addTokenUsage(total: TokenUsage, usage: TokenUsage) {
   total.promptTokens += usage.promptTokens;
   total.completionTokens += usage.completionTokens;
   total.totalTokens += usage.totalTokens;
+  total.requestCount = (total.requestCount ?? 0) + (usage.requestCount ?? 1);
+  if (usage.cachedTokens !== undefined) {
+    total.cachedTokens = (total.cachedTokens ?? 0) + usage.cachedTokens;
+  }
 }
 
 function appendReason(...parts: Array<string | undefined>) {
@@ -681,7 +685,7 @@ async function findAllFolderSnapshots(): Promise<Array<{ id: string; path: strin
 export async function executeMovePlans(
   plans: MovePlan[],
   tokenUsage?: TokenUsage,
-  options: { cleanupAllEmptyFolders?: boolean; reportKind?: OrganizeReport["kind"] } = {}
+  options: { cleanupAllEmptyFolders?: boolean; reportKind?: OrganizeReport["kind"]; model?: string } = {}
 ): Promise<OrganizeReport> {
   const [tree, settings] = await Promise.all([getBookmarkTree(), getSettings()]);
   plans = [...new Map(plans.map((plan) => [plan.bookmarkId, plan])).values()];
@@ -814,6 +818,11 @@ export async function executeMovePlans(
     failedItems,
     movePlan: effectivePlans,
     privacySummary: privacySummary(settings),
+    ...(tokenUsage
+      ? { model: (options.model?.trim() || settings.provider.model?.trim()) || undefined }
+      : options.model?.trim()
+        ? { model: options.model.trim() }
+        : {}),
     tokenUsage,
   };
 

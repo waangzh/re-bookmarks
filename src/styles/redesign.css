@@ -704,7 +704,7 @@ html:has(.bookmark-popup-window .popup-home) {
 .remarks-app .extension-page :is(.history-card, .recommendation-card, .habit-card) { border-color: var(--remarks-line); border-radius: var(--remarks-radius-panel); box-shadow: none; }
 .remarks-app .extension-page :is(.habit-card, .settings-section--expert) { background-image: none; }
 .remarks-app .extension-page .habit-page-shell { gap: 16px; }
-.remarks-app :is(.extension-pill, .bookmark-tree-row__count, .extension-stat-value, .report-stat-card strong, .backup-card__meta, .onboarding__metric strong, .onboarding__before-after strong, .onboarding__finish-summary strong, .extension-metric__value, .extension-confidence, .report-history-card__time, .report-history-card__metrics, .token-usage-highlight, .bookmark-tree-panel__head p, .bookmark-tree-panel__head span, .bookmark-health-group__count, .preview-tree-row__count, .history-card__meta, .history-tag, .backup-summary-card strong, .backup-card__time, .backup-card__metrics, .import-detail__head strong) { font-variant-numeric: tabular-nums; }
+.remarks-app :is(.extension-pill, .bookmark-tree-row__count, .extension-stat-value, .report-stat-card strong, .backup-card__meta, .onboarding__metric strong, .onboarding__before-after strong, .onboarding__finish-summary strong, .extension-metric__value, .extension-confidence, .report-history-card__time, .report-history-card__metrics, .ai-usage-bar, .bookmark-tree-panel__head p, .bookmark-tree-panel__head span, .bookmark-health-group__count, .preview-tree-row__count, .history-card__meta, .history-tag, .backup-summary-card strong, .backup-card__time, .backup-card__metrics, .import-detail__head strong) { font-variant-numeric: tabular-nums; }
 .remarks-app .extension-confidence--green { background: var(--remarks-green-soft); color: var(--remarks-green); }
 .remarks-app .extension-confidence--blue { background: var(--remarks-soft); color: var(--remarks-blue); }
 .remarks-app .extension-confidence--amber { background: var(--remarks-amber-soft); color: var(--remarks-amber); }
@@ -1527,4 +1527,228 @@ html:has(.bookmark-popup-window .popup-home) {
 .remarks-app .bookmark-ignored__restore:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+/* AI 调用明细折叠条（方案 B：中性弱干扰追踪条，兼容独立卡片与审核页聚合行） */
+.remarks-app .ai-usage-bar {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+.remarks-app .ai-usage-bar--standalone {
+  border: 1px solid var(--remarks-line);
+  border-radius: var(--remarks-radius-panel);
+  background: var(--remarks-surface);
+}
+.remarks-app .ai-usage-bar--grouped {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.remarks-app .ai-usage-bar .ai-usage-bar__summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  color: var(--remarks-ink);
+  font-size: 12.5px;
+  line-height: 1.4;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  transition: background-color 140ms ease;
+}
+.remarks-app .ai-usage-bar--grouped .ai-usage-bar__summary {
+  min-height: 46px;
+  padding: 10px 14px;
+  font-size: 13px;
+}
+.remarks-app .ai-usage-bar .ai-usage-bar__summary::-webkit-details-marker {
+  display: none;
+}
+.remarks-app .ai-usage-bar .ai-usage-bar__summary:hover {
+  background: var(--remarks-surface-hover);
+}
+.remarks-app .ai-usage-bar .ai-usage-bar__summary:active {
+  background: var(--remarks-surface-subtle);
+}
+.remarks-app .ai-usage-bar .ai-usage-bar__summary:focus-visible {
+  outline: 2px solid var(--remarks-focus-ring);
+  outline-offset: -2px;
+}
+.remarks-app .ai-usage-bar[open]:not(.is-closing) > .ai-usage-bar__summary {
+  background: var(--remarks-surface-subtle);
+}
+.remarks-app .ai-usage-bar__lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.remarks-app .ai-usage-bar__icon {
+  flex: 0 0 auto;
+  color: var(--remarks-muted);
+}
+.remarks-app .ai-usage-bar__title {
+  flex: 0 0 auto;
+  font-weight: 600;
+  color: var(--remarks-ink);
+}
+.remarks-app .ai-usage-bar__model {
+  min-width: 0;
+  padding: 1px 6px;
+  border: 1px solid var(--remarks-line);
+  border-radius: var(--remarks-radius-inner);
+  background: var(--remarks-surface-subtle);
+  color: var(--remarks-muted);
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.remarks-app .ai-usage-bar[open]:not(.is-closing) .ai-usage-bar__model {
+  background: var(--remarks-surface);
+}
+.remarks-app .ai-usage-bar__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+.remarks-app .ai-usage-bar__meter {
+  display: inline-flex;
+  width: 30px;
+  height: 5px;
+  gap: 1px;
+  border-radius: 999px;
+  background: var(--remarks-segmented-track);
+  overflow: hidden;
+}
+.remarks-app .ai-usage-bar__meter-in {
+  height: 100%;
+  background: var(--remarks-blue);
+}
+.remarks-app .ai-usage-bar__meter-out {
+  height: 100%;
+  background: var(--remarks-folder-icon);
+  opacity: 0.78;
+}
+.remarks-app .ai-usage-bar__total {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--remarks-ink);
+  white-space: nowrap;
+}
+.remarks-app .ai-usage-bar .ai-usage-bar__summary > .ai-usage-bar__chevron {
+  flex: 0 0 auto;
+  margin-left: 2px;
+  color: var(--remarks-muted);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.remarks-app .ai-usage-bar[open]:not(.is-closing) > .ai-usage-bar__summary > .ai-usage-bar__chevron {
+  transform: rotate(180deg);
+}
+.remarks-app .ai-usage-bar__panel {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.remarks-app .ai-usage-bar__inner {
+  min-height: 0;
+  overflow: hidden;
+}
+.remarks-app .ai-usage-bar[open]:not(.is-closing) > .ai-usage-bar__panel {
+  animation: ai-usage-bar-expand 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.remarks-app .ai-usage-bar.is-closing > .ai-usage-bar__panel {
+  animation: ai-usage-bar-collapse 160ms ease both;
+}
+@keyframes ai-usage-bar-expand {
+  from { grid-template-rows: 0fr; opacity: 0; }
+  to { grid-template-rows: 1fr; opacity: 1; }
+}
+@keyframes ai-usage-bar-collapse {
+  from { grid-template-rows: 1fr; opacity: 1; }
+  to { grid-template-rows: 0fr; opacity: 0; }
+}
+.remarks-app .ai-usage-bar__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+  padding: 9px 12px 10px;
+  border-top: 1px solid var(--remarks-line-subtle);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.remarks-app .ai-usage-bar--grouped .ai-usage-bar__grid {
+  padding: 10px 14px 12px;
+}
+.remarks-app .ai-usage-bar__cell {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+.remarks-app .ai-usage-bar__cell dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--remarks-muted);
+  white-space: nowrap;
+}
+.remarks-app .ai-usage-bar__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+}
+.remarks-app .ai-usage-bar__dot--in {
+  background: var(--remarks-blue);
+}
+.remarks-app .ai-usage-bar__dot--out {
+  background: var(--remarks-folder-icon);
+  opacity: 0.82;
+}
+.remarks-app .ai-usage-bar__cell dd {
+  margin: 0;
+  color: var(--remarks-ink);
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+.remarks-app .ai-usage-bar__sub {
+  margin-left: 3px;
+  color: var(--remarks-muted);
+  font-weight: 400;
+}
+.remarks-app .ai-usage-bar__cell dd.is-hit .ai-usage-bar__sub {
+  color: var(--remarks-green);
+  font-weight: 500;
+}
+.remarks-app .ai-usage-bar__cell dd.is-muted {
+  color: var(--remarks-muted);
+  font-weight: 400;
+}
+@media (max-width: 340px) {
+  .remarks-app .ai-usage-bar__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .remarks-app .ai-usage-bar .ai-usage-bar__panel,
+  .remarks-app .ai-usage-bar .ai-usage-bar__summary,
+  .remarks-app .ai-usage-bar .ai-usage-bar__chevron {
+    animation: none !important;
+    transition: none !important;
+  }
 }

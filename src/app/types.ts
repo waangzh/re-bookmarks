@@ -195,6 +195,8 @@ export type TokenUsage = {
   promptTokens: number;
   completionTokens: number;
   totalTokens: number;
+  cachedTokens?: number;
+  requestCount?: number;
 };
 
 export type BookmarkBackup = {
@@ -383,6 +385,7 @@ export type OrganizeReport = {
   failedItems: FailedMove[];
   movePlan: MovePlan[];
   privacySummary: string[];
+  model?: string;
   tokenUsage?: TokenUsage;
   undone?: boolean;
   skippedFolderCleanup?: FailedMove[];
