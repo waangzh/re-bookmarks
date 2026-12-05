@@ -67,6 +67,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   providerConfigs: {},
   onboardingCompleted: false,
+  actionEntry: "popup",
   allowNestedFolders: true,
   maxNestingLevel: 2,
   maxTopLevelFolders: 8,
@@ -97,6 +98,7 @@ function mergeSettings(settings?: Partial<Settings>): Settings {
   return {
     ...DEFAULT_SETTINGS,
     ...settings,
+    actionEntry: settings?.actionEntry === "sidebar" ? "sidebar" : "popup",
     onboardingCompleted: settings?.onboardingCompleted ?? Boolean(settings?.provider?.apiKey),
     provider,
     providerConfigs,

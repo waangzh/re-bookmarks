@@ -347,6 +347,7 @@ export type Settings = {
   provider: AIProviderConfig;
   providerConfigs: Partial<Record<AIProviderType, AIProviderConfig>>;
   onboardingCompleted: boolean;
+  actionEntry: "popup" | "sidebar";
   allowNestedFolders: boolean;
   maxNestingLevel: number;
   maxTopLevelFolders: number;

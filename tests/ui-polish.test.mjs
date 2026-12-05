@@ -84,7 +84,7 @@ function mountCascadeSelect() {
   return { exports, render, timers, scheduled };
 }
 
-function mountOptions(initialSettings, { failSave = false, clearPreviewPlan = async () => {} } = {}) {
+function mountOptions(initialSettings, { failSave = false, sidebarAvailable = true, clearPreviewPlan = async () => {} } = {}) {
   let persisted = structuredClone(initialSettings);
   let saveCalls = 0;
   const state = [];
@@ -121,6 +121,7 @@ function mountOptions(initialSettings, { failSave = false, clearPreviewPlan = as
       testAIConnection: async () => {},
     },
     "../services/history": { requestHistoryPermission: async () => false },
+    "../services/sidePanel": { canOpenExtensionSidebar: () => sidebarAvailable },
     "../services/previewTask": { requestClearPreviewTask: async () => {} },
     "../services/hostPermissions": { ensureRequiredHostPermission: async () => {} },
     "../services/storage": {
@@ -145,8 +146,28 @@ function mountOptions(initialSettings, { failSave = false, clearPreviewPlan = as
   });
 
   const render = () => { cursor = 0; return exports.Options(); };
-  return { exports, render, MockSwitch, getSaveCalls: () => saveCalls };
+  return { exports, render, MockSwitch, getSaveCalls: () => saveCalls, getPersisted: () => persisted };
 }
+
+test("Options 打开方式遵循草稿、还原和保存流程，不支持侧栏时禁用选择", async () => {
+  const app = mountOptions(DEFAULT_SETTINGS);
+  const entry = (tree) => nodes(tree, (item) => item.props.id === "settings-action-entry")[0];
+  const button = (tree, label) => nodes(tree, (item) => item.type === "button" && text(item) === label)[0];
+  assert.equal(entry(app.render()).props.value, "popup");
+  entry(app.render()).props.onChange("sidebar");
+  assert.equal(entry(app.render()).props.value, "sidebar");
+  assert.equal(app.getPersisted().actionEntry, "popup");
+  button(app.render(), "还原").props.onClick();
+  assert.equal(entry(app.render()).props.value, "popup");
+  entry(app.render()).props.onChange("sidebar");
+  await button(app.render(), "保存设置").props.onClick();
+  assert.equal(app.getPersisted().actionEntry, "sidebar");
+  const unsupported = mountOptions({ ...DEFAULT_SETTINGS, actionEntry: "sidebar" }, { sidebarAvailable: false });
+  const tree = unsupported.render();
+  assert.equal(entry(tree).props.disabled, true);
+  assert.equal(entry(tree).props.value, "popup");
+  assert.ok(text(tree).includes("当前浏览器不支持直接打开侧边栏"));
+});
 
 test("FolderCascadeSelect 安全三角区：斜向移入右侧子菜单时命中，垂直浏览一级目录时不拦截", () => {
   const { exports } = mountCascadeSelect();

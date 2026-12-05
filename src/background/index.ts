@@ -1,5 +1,4 @@
-declare const __REMARKS_BROWSER_TARGET__: "chromium" | "firefox";
-
+import { initializeActionEntry } from "@/app/services/actionEntry";
 import { createPendingRecommendation, getPendingRecommendationAnalysisBookmarkIds } from "@/app/services/organizer";
 import { handleLinkHealthScanMessage, isLinkHealthScanMessage } from "@/app/services/bookmarkTasks";
 import { handlePreviewTaskMessage, isPreviewTaskMessage } from "@/app/services/previewTask";
@@ -39,9 +38,7 @@ chrome.bookmarks.onRemoved.addListener((id) => {
 
 void updateRecommendationBadge();
 
-if (__REMARKS_BROWSER_TARGET__ === "chromium" && chrome.sidePanel?.setPanelBehavior) {
-  void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false });
-}
+initializeActionEntry();
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (isPendingAnalysisStatusMessage(message)) {

@@ -13,6 +13,7 @@ import {
   FlaskConical,
   FolderTree,
   KeyRound,
+  PanelRight,
   RotateCcw,
   RefreshCw,
   ShieldCheck,
@@ -22,6 +23,7 @@ import {
 import type { AIProviderConfig, AIProviderType, Settings } from "../types";
 import { AI_PROVIDER_OPTIONS, AI_PROVIDER_PROFILES, modelListUrlFor, protocolFor, getAIOutputTokenLimit, listAIModels, testAIConnection, type AIModelOption } from "../services/aiProvider";
 import { requestHistoryPermission } from "../services/history";
+import { canOpenExtensionSidebar } from "../services/sidePanel";
 import { requestClearPreviewTask } from "../services/previewTask";
 import { ensureRequiredHostPermission } from "../services/hostPermissions";
 import {
@@ -80,6 +82,7 @@ export function Options() {
   const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const [modelFiltering, setModelFiltering] = useState(false);
   const isDirty = !areSettingsEqual(draft, settings);
+  const sidebarAvailable = canOpenExtensionSidebar();
   const settingsSaved = message === "设置已保存" && !isDirty && !previewCleanupError;
   const [highlightedModel, setHighlightedModel] = useState(0);
   const modelPicker = useRef<HTMLDivElement>(null);
@@ -366,6 +369,30 @@ export function Options() {
         <div className="extension-page__header">
           <PageHeading title="设置" />
         </div>
+
+        <section className="extension-section settings-section settings-action-entry">
+          <div className="settings-action-entry__row">
+            <div className="settings-action-entry__label">
+              <span className="settings-disclosure__icon">
+                <PanelRight aria-hidden="true" />
+              </span>
+              <h2 className="extension-section__title"><label htmlFor="settings-action-entry">打开方式</label></h2>
+            </div>
+            <Select
+              id="settings-action-entry"
+              className="settings-action-entry__select"
+              aria-label="打开方式"
+              value={sidebarAvailable ? draft.actionEntry : "popup"}
+              disabled={!sidebarAvailable}
+              onChange={(next) => setDraft({ ...draft, actionEntry: next as Settings["actionEntry"] })}
+              options={[
+                { value: "popup", label: "弹窗" },
+                { value: "sidebar", label: "侧边栏" },
+              ]}
+            />
+          </div>
+          {!sidebarAvailable && <p className="settings-action-entry__hint">当前浏览器不支持直接打开侧边栏，将使用弹窗。</p>}
+        </section>
 
         <section className="extension-section settings-section settings-section--provider settings-simple">
           <div className="settings-simple__header">
