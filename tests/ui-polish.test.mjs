@@ -149,23 +149,54 @@ function mountOptions(initialSettings, { failSave = false, sidebarAvailable = tr
   return { exports, render, MockSwitch, getSaveCalls: () => saveCalls, getPersisted: () => persisted };
 }
 
-test("Options 打开方式遵循草稿、还原和保存流程，不支持侧栏时禁用选择", async () => {
+test("Options 打开方式位于分组设置中并以分段开关遵循草稿、还原和保存流程，不支持侧栏时禁用选择", async () => {
   const app = mountOptions(DEFAULT_SETTINGS);
   const entry = (tree) => nodes(tree, (item) => item.props.id === "settings-action-entry")[0];
+  const radio = (tree, label) => nodes(entry(tree), (item) => item.props.role === "radio" && text(item) === label)[0];
   const button = (tree, label) => nodes(tree, (item) => item.type === "button" && text(item) === label)[0];
-  assert.equal(entry(app.render()).props.value, "popup");
-  entry(app.render()).props.onChange("sidebar");
-  assert.equal(entry(app.render()).props.value, "sidebar");
+
+  const initial = app.render();
+  const sections = nodes(initial, (item) => item.type === "section" && String(item.props.className ?? "").includes("settings-section"));
+  assert.ok(String(sections[0].props.className).includes("settings-section--provider"), "连接 AI 服务应作为设置页首张主卡片");
+  const nav = nodes(initial, (item) => String(item.props.className ?? "").includes("settings-navigation"))[0];
+  assert.ok(nodes(nav, (item) => item.props.id === "settings-action-entry").length === 1, "打开方式应归入分组设置列表");
+
+  assert.equal(radio(initial, "弹窗").props["aria-checked"], true);
+  assert.equal(radio(initial, "侧边栏").props["aria-checked"], false);
+
+  radio(initial, "侧边栏").props.onClick();
+  const dirty = app.render();
+  assert.equal(radio(dirty, "弹窗").props["aria-checked"], false);
+  assert.equal(radio(dirty, "侧边栏").props["aria-checked"], true);
   assert.equal(app.getPersisted().actionEntry, "popup");
-  button(app.render(), "还原").props.onClick();
-  assert.equal(entry(app.render()).props.value, "popup");
-  entry(app.render()).props.onChange("sidebar");
+
+  button(dirty, "还原").props.onClick();
+  assert.equal(radio(app.render(), "弹窗").props["aria-checked"], true);
+
+  let prevented = false;
+  let focused = false;
+  radio(app.render(), "弹窗").props.onKeyDown({
+    key: "ArrowRight",
+    preventDefault() { prevented = true; },
+    currentTarget: {
+      parentElement: {
+        querySelectorAll: () => [{ focus() {} }, { focus() { focused = true; } }],
+      },
+    },
+  });
+  assert.equal(prevented, true);
+  assert.equal(focused, true);
+  assert.equal(radio(app.render(), "侧边栏").props["aria-checked"], true);
+
   await button(app.render(), "保存设置").props.onClick();
   assert.equal(app.getPersisted().actionEntry, "sidebar");
+
   const unsupported = mountOptions({ ...DEFAULT_SETTINGS, actionEntry: "sidebar" }, { sidebarAvailable: false });
   const tree = unsupported.render();
-  assert.equal(entry(tree).props.disabled, true);
-  assert.equal(entry(tree).props.value, "popup");
+  assert.equal(radio(tree, "弹窗").props.disabled, true);
+  assert.equal(radio(tree, "侧边栏").props.disabled, true);
+  assert.equal(radio(tree, "弹窗").props["aria-checked"], true);
+  assert.equal(radio(tree, "侧边栏").props["aria-checked"], false);
   assert.ok(text(tree).includes("当前浏览器不支持直接打开侧边栏"));
 });
 

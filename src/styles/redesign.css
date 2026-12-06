@@ -789,13 +789,61 @@ html:has(.bookmark-popup-window .popup-home) {
 .remarks-app .onboarding :is(.onboarding__estimate, .onboarding__safe-note, .onboarding__status) { border-radius: var(--remarks-radius-control); }
 
 /* 操作优先：连接操作并排，设置按行展开，详情按需查看。 */
-.remarks-app .settings-action-entry__row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.remarks-app .settings-action-entry__label { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.remarks-app .settings-action-entry__label .extension-section__title { margin: 0; }
-.remarks-app .settings-action-entry__select { flex: 0 0 120px; width: 120px; }
-.remarks-app .settings-action-entry__select .ui-select__trigger { position: relative; justify-content: center; padding-inline: 32px; text-align: center; }
-.remarks-app .settings-action-entry__select .ui-select__chevron { position: absolute; right: 12px; }
-.remarks-app .settings-action-entry__hint { margin: 10px 0 0; color: var(--remarks-muted); font-size: 12px; line-height: 1.5; }
+.remarks-app .settings-disclosure__icon { border-radius: var(--remarks-radius-control); }
+.remarks-app .settings-action-entry__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  min-height: 60px;
+  padding: 12px 16px;
+}
+.remarks-app .settings-action-entry__row .settings-disclosure__intro { flex: 1 1 132px; min-width: 0; }
+.remarks-app .settings-action-entry__row .extension-section__title { margin: 0; }
+.remarks-app .settings-action-entry__desc { margin: 2px 0 0; color: var(--remarks-muted); font-size: 12px; line-height: 1.45; }
+.remarks-app .settings-action-entry__segmented {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  flex: 0 0 auto;
+  padding: 3px;
+  border-radius: var(--remarks-radius-control);
+  background: var(--remarks-segmented-track);
+}
+.remarks-app .settings-action-entry__option {
+  min-width: 56px;
+  min-height: 30px;
+  padding: 5px 11px;
+  border: 0;
+  border-radius: var(--remarks-radius-inner);
+  background: transparent;
+  color: var(--remarks-ink-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+.remarks-app .settings-action-entry__option:hover:not(.is-active):not(:disabled) {
+  background: var(--remarks-segmented-hover);
+  color: var(--remarks-ink);
+}
+.remarks-app .settings-action-entry__option.is-active {
+  background: var(--remarks-segmented-thumb);
+  color: var(--remarks-blue);
+  font-weight: 600;
+  box-shadow: var(--remarks-shadow-thumb);
+}
+.remarks-app .settings-action-entry__option:disabled { opacity: 0.58; cursor: not-allowed; }
+.remarks-app .settings-action-entry__option:focus-visible { outline: 2px solid var(--remarks-focus-ring); outline-offset: -1px; }
+.remarks-app .settings-action-entry__hint { margin: 0; padding: 0 16px 12px; color: var(--remarks-muted); font-size: 12px; line-height: 1.5; }
+@media (max-width: 620px) {
+  .remarks-app .settings-action-entry__row { padding: 12px 14px; }
+  .remarks-app .settings-action-entry__hint { padding: 0 14px 12px; }
+}
 .remarks-app .settings-simple__header { align-items: center; }
 .remarks-app .settings-simple__header .provider-overview__state { align-self: center; margin-top: 0; }
 .remarks-app .settings-connection-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

@@ -22,7 +22,7 @@ flowchart LR
     Services -->|元数据和链接检测请求| Sites["书签对应的网站"]
 ```
 
-- Popup、Sidebar 和 Options 是三个独立的 HTML 构建入口，共用 React 应用和 `HashRouter`。Chromium 与 Firefox 的工具栏按钮默认打开 Popup，用户可在设置中切换为 Sidebar。后台通过 `action.setPopup` 应用偏好，并在点击事件内直接打开侧栏以保留用户手势；不支持侧栏或打开失败时恢复 Popup。见 [入口设置](src/app/services/actionEntry.ts)。侧栏保留独立的原生入口，Chromium 也支持从 Popup 打开侧栏。页面和后台各有自己的运行上下文，同一个服务模块可以被不同上下文分别加载。入口见 [App.tsx](src/app/App.tsx)、[Vite 配置](vite.config.ts)、[Chromium 清单](manifest.json)、[Firefox 清单](manifests/firefox.json) 和 [后台入口](src/background/index.ts)。
+- Popup、Sidebar 和 Options 是三个独立的 HTML 构建入口，共用 React 应用和 `HashRouter`。Chromium 与 Firefox 的工具栏按钮默认打开 Popup，用户可在设置中切换为 Sidebar。Chromium 通过 `sidePanel.setPanelBehavior` 与 `action.setPopup` 原生切换入口，Firefox 通过 `action.setPopup` 并在点击事件内直接打开侧栏以保留用户手势；重启或重载时由 `onStartup` / `onInstalled` 恢复，不支持侧栏或打开失败时恢复 Popup。见 [入口设置](src/app/services/actionEntry.ts)。侧栏保留独立的原生入口，Chromium 也支持从 Popup 打开侧栏。页面和后台各有自己的运行上下文，同一个服务模块可以被不同上下文分别加载。入口见 [App.tsx](src/app/App.tsx)、[Vite 配置](vite.config.ts)、[Chromium 清单](manifest.json)、[Firefox 清单](manifests/firefox.json) 和 [后台入口](src/background/index.ts)。
 - 两种目标使用同一份后台源码。后台在模块顶层注册书签事件和 `runtime.onMessage`，生成或清理待处理推荐、维护 badge、处理 Chromium 侧栏，并将预览和链接检测消息交给对应服务。浏览器可以停止空闲后台，任务状态从持久化记录读取。见 [后台入口](src/background/index.ts)和[预览任务](src/app/services/previewTask.ts)。
 - 浏览器书签树是书签位置、标题和 URL 的事实来源。`chrome.storage.local` 存储设置、保护规则、预览任务、推荐、报告、备份和印象索引。Zustand 聚合页面共享数据，每个页面有独立实例。输入、选中、展开等临时状态可留在组件。跨页面同步重新读取持久化状态，必要时通过 `chrome.storage.onChanged` 触发。见 [storage.ts](src/app/services/storage.ts)、[useAppStore.ts](src/app/store/useAppStore.ts)、[Preview.tsx](src/app/components/Preview.tsx) 和 [Recommendations.tsx](src/app/components/Recommendations.tsx)。
 

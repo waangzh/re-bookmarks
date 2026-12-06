@@ -370,30 +370,6 @@ export function Options() {
           <PageHeading title="设置" />
         </div>
 
-        <section className="extension-section settings-section settings-action-entry">
-          <div className="settings-action-entry__row">
-            <div className="settings-action-entry__label">
-              <span className="settings-disclosure__icon">
-                <PanelRight aria-hidden="true" />
-              </span>
-              <h2 className="extension-section__title"><label htmlFor="settings-action-entry">打开方式</label></h2>
-            </div>
-            <Select
-              id="settings-action-entry"
-              className="settings-action-entry__select"
-              aria-label="打开方式"
-              value={sidebarAvailable ? draft.actionEntry : "popup"}
-              disabled={!sidebarAvailable}
-              onChange={(next) => setDraft({ ...draft, actionEntry: next as Settings["actionEntry"] })}
-              options={[
-                { value: "popup", label: "弹窗" },
-                { value: "sidebar", label: "侧边栏" },
-              ]}
-            />
-          </div>
-          {!sidebarAvailable && <p className="settings-action-entry__hint">当前浏览器不支持直接打开侧边栏，将使用弹窗。</p>}
-        </section>
-
         <section className="extension-section settings-section settings-section--provider settings-simple">
           <div className="settings-simple__header">
             <span className="settings-disclosure__icon settings-disclosure__icon--ai">
@@ -890,6 +866,61 @@ export function Options() {
             </div>
             </div>
           </details>
+        </section>
+
+        <section className="extension-section settings-section settings-action-entry">
+          <div className="settings-action-entry__row">
+            <div className="settings-disclosure__intro">
+              <span className="settings-disclosure__icon">
+                <PanelRight aria-hidden="true" />
+              </span>
+              <span>
+                <h2 id="settings-action-entry-label" className="extension-section__title">打开方式</h2>
+                <p id="settings-action-entry-desc" className="settings-action-entry__desc">点击扩展图标时打开</p>
+              </span>
+            </div>
+            <div
+              id="settings-action-entry"
+              className="settings-action-entry__segmented"
+              role="radiogroup"
+              aria-labelledby="settings-action-entry-label"
+              aria-describedby="settings-action-entry-desc"
+            >
+              {([
+                { value: "popup", label: "弹窗" },
+                { value: "sidebar", label: "侧边栏" },
+              ] as const).map((option, index, list) => {
+                const currentEntry = sidebarAvailable ? draft.actionEntry : "popup";
+                const active = currentEntry === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    tabIndex={active ? 0 : -1}
+                    disabled={!sidebarAvailable}
+                    className={`settings-action-entry__option${active ? " is-active" : ""}`}
+                    onClick={() => setDraft({ ...draft, actionEntry: option.value })}
+                    onKeyDown={(event) => {
+                      if (!sidebarAvailable) return;
+                      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+                      event.preventDefault();
+                      const step = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1;
+                      const nextIndex = (index + step + list.length) % list.length;
+                      const nextOption = list[nextIndex];
+                      setDraft({ ...draft, actionEntry: nextOption.value });
+                      const buttons = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]');
+                      buttons?.[nextIndex]?.focus();
+                    }}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          {!sidebarAvailable && <p className="settings-action-entry__hint">当前浏览器不支持直接打开侧边栏，将使用弹窗。</p>}
         </section>
 
         </div>

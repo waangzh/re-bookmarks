@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { BookmarkNode, OrganizeReport, PendingRecommendation, Settings } from "../types";
+import { applyActionEntry } from "../services/actionEntry";
 import { getAllBookmarks } from "../services/bookmarks";
 import {
   DEFAULT_SETTINGS,
@@ -83,6 +84,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
   async saveSettings(settings) {
     await saveSettings(settings);
+    await applyActionEntry(settings).catch(() => undefined);
     set({ settings });
     await get().loadAll();
   },
