@@ -4,13 +4,14 @@
 
 **适用于 Chrome、Edge 与 Firefox 的 AI 辅助书签整理扩展**
 
-点击工具栏图标即可收藏当前网页、处理刚收藏书签的归档建议，或按网页用途搜索书签。批量整理可在侧栏审核，确认后先创建本地备份，再移动书签。
+点击工具栏图标即可收藏当前网页、处理刚收藏书签的归档建议，或按网页用途搜索书签；也可在设置中将主入口切换为浏览器侧边栏。批量整理经侧栏分阶段审核后，先创建本地备份，再移动书签。
 
 [![Release](https://img.shields.io/github/v/release/waangzh/re-bookmarks?color=2563eb)](https://github.com/waangzh/re-bookmarks/releases/latest)
-![Manifest V3](https://img.shields.io/badge/Manifest-V3-4285F4?logo=googlechrome&logoColor=white)
-![Chrome / Edge / Firefox](https://img.shields.io/badge/Chrome%20%7C%20Edge%20%7C%20Firefox-supported-0ea5e9)
+[![Manifest V3](https://img.shields.io/badge/Manifest-V3-4285F4?logo=googlechrome&logoColor=white)](manifest.json)
+[![Chrome / Edge / Firefox](https://img.shields.io/badge/Chrome%20%7C%20Edge%20%7C%20Firefox-supported-0ea5e9)](#installation)
+[![License: MIT](https://img.shields.io/badge/License-MIT-16a34a)](LICENSE)
 
-[操作演示](#demo) · [核心能力](#core-features) · [印象搜索](#功能印象搜索) · [偏好学习](#记住我的分类习惯) · [安装](#installation) · [使用流程](#usage) · [隐私与权限](#privacy) · [本地开发](#development)
+[操作演示](#demo) · [安装](#installation) · [核心能力](#core-features) · [印象搜索](#功能印象搜索) · [偏好学习](#记住我的分类习惯) · [使用流程](#usage) · [隐私与权限](#privacy) · [本地开发](#development)
 
 <img src="pic/readme-brand.png" alt="ReMarks：AI 辅助整理浏览器书签" width="650">
 
@@ -33,11 +34,9 @@ ReMarks 在两者之间提供了一条可控路径：读取浏览器书签树，
 
 ## 🎬 操作演示
 
-https://github.com/user-attachments/assets/b29a469e-5b9d-4cd0-abed-4b2bf8713af7
+https://github.com/user-attachments/assets/6faf6945-2fd6-4d1b-834b-485e2d67c58c
 
 ## 🖼️ 界面预览
-
-操作演示，以及弹窗、侧栏首页和「更多工具」截图，均来自当前 Chromium 构建，使用示例书签。其他功能截图来自较早版本，界面可能有所不同。
 
 | 工具栏弹窗与快捷归档 | 侧栏首页与待办 |
 | --- | --- |
@@ -45,7 +44,7 @@ https://github.com/user-attachments/assets/b29a469e-5b9d-4cd0-abed-4b2bf8713af7
 
 | 更多工具页 | 选择书签与本次模型 |
 | --- | --- |
-| <img src="pic/nn3.png" alt="更多工具页集中展示整理报告、书签备份、导入书签、分类偏好、常访问书签与设置入口" width="300"> | <img src="pic/readme-models.png" alt="选择书签页可全选或按文件夹勾选，选择快速分类或更细致地分析网页，并展开本次整理模型" width="300"> |
+| <img src="pic/nn3.png" alt="更多工具页集中展示整理报告、书签备份、导入书签、分类偏好、常访问书签与设置入口" width="300"> | <img src="pic/readme-models.png" alt="选择书签页可全选或按文件夹勾选，选择快速整理或深度整理，并展开本次整理模型" width="300"> |
 
 | 管理书签与白名单 | 备份与安全恢复 |
 | --- | --- |
@@ -70,66 +69,45 @@ https://github.com/user-attachments/assets/b29a469e-5b9d-4cd0-abed-4b2bf8713af7
 
 ### 首次引导与可修正小样本
 
-首次打开时，ReMarks 会在本地统计书签和文件夹。连接 AI 并授权发送数据后，可以抽取最多 20 个书签试分类，检查和修正其中展示的建议；应用前仍会创建备份。没有 API Key 时，也可直接使用本地搜索和重复检查。
+首次打开时在本地统计书签结构；连接 AI 后可抽取最多 20 条样本试分类并当场修正，不配置 API Key 也可直接使用本地搜索与重复检查。
 
-### 工具栏弹窗与快捷归档
+### 工具栏弹窗与侧边栏
 
-- 点击 ReMarks 工具栏图标打开弹窗。置顶卡片可收藏当前网页或查看它所在的目录。有待处理建议时，优先显示当前网页的建议，也能处理其他刚收藏书签的最新建议。
-- 在卡片上可直接选「归档」，也可先「改目录」、跳过建议或保护书签。跳过会保留原位。建议新建目录时需要再次确认，移动前会创建本地备份。
-- 弹窗提供书签搜索、整理、管理和设置入口。搜索支持标题、URL、目录和功能印象，可用 `Ctrl / ⌘ K` 聚焦，关键词下拉支持键盘选择和编辑保存。
-
-### 首页任务中心与工具导航
-
-从弹窗右上角点「侧边栏」，即可在支持的浏览器中打开完整首页，查看「下一步建议」、任务中心和「更多工具」。授权历史后，侧栏首页显示常访问书签，否则显示最近收藏。弹窗、侧栏和设置页的明暗主题跟随系统。
+- 点击工具栏图标即可收藏当前网页、一键采纳或修改刚收藏书签的归档建议；无待归档建议时自动展示首要待办。
+- 支持从弹窗打开侧边栏，或在设置页将工具栏主入口切换为直接打开侧边栏，集中查看任务中心、常访问/最近收藏与更多工具（明暗主题跟随系统）。
 
 ### AI 辅助整理
 
-- 按文件夹选择书签，使用“快速分类”或“更细致地分析网页”生成建议，并可限制分类数量和嵌套层级。
-- 支持 OpenAI、DeepSeek、智谱 GLM、Kimi、Gemini、MiniMax、通义千问、豆包及自定义 AI 端点；可选择 Chat Completions 或 Responses 协议。
-- 各 Provider 独立保存配置，模型可从列表选择或手动填写；能否调用仍需测试连接。
+按文件夹勾选整理范围，选择「快速整理」或「深度整理」，并可限制分类数量与目录层级。内置主流模型预设并兼容自定义端点，详见 [AI Provider](#ai-provider)。
 
 ### 记住我的分类习惯
 
-明确修正建议、手动移动或选择“不推荐这个分类”时，ReMarks 会记录分类修正、域名偏好等反馈，供后续 AI 分类参考；忽略建议不会记录拒绝偏好。可在“分类偏好”页面查看、删除、导入或导出这些记录，也可主动更新书签画像。学习结果不会绕过预览、确认和备份。
+修改目标目录、手动移动或选择“不推荐这个分类”时自动记录分类偏好，供后续生成建议参考（仅跳过建议不会记录负反馈）。可在“分类偏好”页随时查看、增删或导入导出。
 
 ### 预览、确认与报告
 
-- 预览展示移动计划、分类原因和模型信号；后者只用于相对排序，并非经过校准的正确率。
-- 新增一级目录需先确认结构，待决定的建议可逐条或批量处理，也可在操作提示中撤销刚才的审核决定。依据不足及疑似清理的条目默认保留原位，也可拖动书签调整目标。
-- 确认前不会移动书签；执行前创建备份，逐条移动并记录失败项。最近 5 次整理报告可供查看，最新一次整理支持撤销和重新应用。
+- 先确认新增一级目录，再逐条、批量或拖拽调整书签去向；低依据项默认保留原位，最终确认前不改动任何书签。
+- 审核页与报告页均可展开「AI 调用明细」；执行前自动备份，保留最近 5 次报告，最新一次整理支持一键撤销与重新应用。
 
 ### 书签白名单保护
 
-- 在“管理书签”中，可将单个书签或文件夹加入白名单；文件夹保护会覆盖其中现有及后续新增的子项。
-- 受保护项目会跳过智能整理、分类推荐、清理删除和链接检测；自动整理也不会将书签移入受保护目录。
-- 白名单不影响搜索、打开和完整备份。可在管理页搜索、定位或解除保护；备份恢复时会迁移因恢复而变化的书签 ID，保留对应保护规则。
+支持按单条书签或文件夹加锁保护（自动覆盖子项），受保护内容会跳过智能整理、归档推荐、清理删除与链接检测，不影响正常搜索与完整备份。
 
 ### 日常书签维护
 
-- 新增书签后生成待处理推荐，可编辑目标分类、接受、忽略或批量处理；“不推荐这个分类”作为独立的明确负反馈。
-- 聚合待手动归档、重复链接和失效链接任务；不需要处理的手动归档项可单个或批量忽略。
-- 重复检测只匹配相同的完整链接，保留查询参数、页面定位和路径差异。「忽略所选」仅影响重复检测，可在同页恢复。
-- 失效检测会显示状态码、复测时间和跳转目标。可以手动勾选书签、统一确认并在备份后批量删除。「勾选建议清理项」会选择未跳转且经 GET 返回 410 或间隔至少 10 分钟两次返回 404 的链接。「忽略所选」仅影响失效检测，可在同页恢复。
-- 支持搜索、新增、编辑、删除、拖拽移动书签，以及批量清理重复或失效项。
-- 开启「常访问书签」并授权后，ReMarks 会在本地查找最近 90 天内访问过的书签，按访问频次和最近访问时间综合排序。匹配时优先比较完整 URL，也可在结果唯一时忽略常见追踪参数。
+- 聚合待归档建议、重复链接与失效链接检测任务，支持独立忽略、批量清理（删除前自动备份）以及常规增删改与拖拽管理。
+- 开启可选的「常访问书签」后，仅在本地匹配最近 90 天的浏览记录并按访问频次与时间排序。
 
 ### 功能印象搜索
 
-忘掉名字也能找回书签。ReMarks 会为书签建立“功能印象索引”，记录它大概是做什么的，而不只是标题和网址。
-
-输入「看视频的网站」或「图片压缩」等描述，即可在本地搜索功能印象、目录、标题和网址，无需调用 AI。没有整理过的书签也可通过内置站点词典和域名特征匹配。
+除标题、网址和目录外，ReMarks 会为书签建立“功能印象索引”。输入「看视频的网站」或「图片压缩」等用途描述即可在本地直接检索（支持 `Ctrl / ⌘ K` 聚焦）；本地未命中时可按 `Alt + Enter` 调用 AI 联想意图并精排候选，也可在管理页分批补全索引。
 
 <img src="pic/search.png" alt="在弹窗输入「看视频的网站」，找到哔哩哔哩和 YouTube 两个示例书签" width="360">
 
-本地搜索没找到时，可点击“帮我找找”或按 `Alt + Enter`，让 AI 联想搜索意图，再对本地召回的候选进行精排。整理和日常操作会积累本地印象索引；也可在管理页分批补全未索引的书签，已完成的批次会保留。索引补全不会修改书签。
-
 ### 导入与备份
 
-- 导入浏览器导出的 Netscape bookmarks HTML 文件，先预览，再写入新的导入文件夹。
-- 自动跳过重复和无效条目，并保留原始目录层级。
-- 整理、导入、恢复、重复删除和失效删除前创建保护点。
-- 支持手动备份、查看最近 5 份记录，并展开文件夹详情核对内容；安全恢复前会再次备份当前状态。
-- 安全恢复不会删除备份之后新增的书签。
+- 支持预览并导入浏览器 HTML 书签文件，自动跳过重复与无效项并保留原目录层级。
+- 整理、导入、恢复与批量清理前自动创建保护点；支持手动备份与最近 5 份记录按目录核对，安全恢复不会删除备份后新增的书签。
 
 <a id="installation"></a>
 
@@ -139,22 +117,22 @@ https://github.com/user-attachments/assets/b29a469e-5b9d-4cd0-abed-4b2bf8713af7
 
 > README 以 `master` 当前源码为准。Release 压缩包内的入口和功能以对应版本的发布说明为准。
 
-### Chrome / Edge
+#### Chrome / Edge
 
 1. 前往 [最新 Release](https://github.com/waangzh/re-bookmarks/releases/latest) 下载 `re-bookmarks-v*.zip`。
 2. 解压压缩包。
 3. 打开 `chrome://extensions` 或 `edge://extensions`。
 4. 开启“开发者模式”，点击“加载已解压的扩展程序”。
 5. 选择解压后包含 `manifest.json` 的文件夹。
+6. 加载后可将工具栏中的 ReMarks 图标固定并点击，打开首次引导或弹窗即表示安装成功。
 
-### Firefox
+#### Firefox
 
 1. 如果对应 Release 附带 Mozilla 已签名的 `re-bookmarks-firefox-v*.xpi`，在 Firefox 中打开该文件并确认安装。
 2. Firefox 140.0 以下不支持此版本。
 3. 未签名的 `dist-firefox/` 仅用于开发调试，可在 `about:debugging#/runtime/this-firefox` 临时加载。
 
-签名 XPI 依赖 AMO 凭据；签名、最低版本和回归步骤见 [Firefox 构建、测试与签名](docs/firefox-release.md)。
-
+签名 XPI 依赖 Mozilla AMO 凭据（`web-ext sign --channel unlisted`）；自动化校验与签名流程见 [发布工作流](.github/workflows/release.yml)，平台权限与构建差异见 [架构说明](architecture.md#构建目标与平台差异)。
 
 ### 从源码构建
 
@@ -171,7 +149,7 @@ pnpm install
 npm run build:all
 ```
 
-Chromium 产物在 `dist/`；Firefox 开发产物在 `dist-firefox/`。Firefox 正式安装前还需要 Mozilla 签名，命令见 [Firefox 构建、测试与签名](docs/firefox-release.md)。
+构建完成后，Chromium 可加载产物位于 `dist/`（含 `dist/manifest.json`），Firefox 开发调试产物位于 `dist-firefox/`（含 `dist-firefox/manifest.json`）。Firefox 正式版安装前仍需完成 Mozilla 签名，命令参考 [发布工作流](.github/workflows/release.yml)。
 
 <a id="usage"></a>
 
@@ -183,7 +161,7 @@ Chromium 产物在 `dist/`；Firefox 开发产物在 `dist-firefox/`。Firefox �
 
 1. **首次使用**：本地扫描书签 → 连接 AI → 生成最多 20 个代表样本，当场修正其中 5 条。没有 API Key 时可直接使用本地搜索与重复检查。
 
-2. **准备整理**：保护需要保持原样的书签或文件夹，选择“快速分类”或“更细致地分析网页”，确认本次模型。本次选择不会覆盖设置页的默认模型。
+2. **准备整理**：保护需要保持原样的书签或文件夹，选择「快速整理」或「深度整理」，确认本次模型。本次选择不会覆盖设置页的默认模型。
 
 3. **审核整理方案**：先确认新增一级目录，再逐条或批量处理待决定的建议，并检查实际移动清单。确认前不会改动任何书签。
 
@@ -194,16 +172,18 @@ Chromium 产物在 `dist/`；Firefox 开发产物在 `dist-firefox/`。Firefox �
 ## 🔐 隐私与权限
 
 - 测试 Provider 后，需主动允许发送分类数据；AI 请求可能包含书签信息、目录、分类偏好或网页元数据，具体取决于使用的功能。URL 默认移除 query 和 hash，只有开启“发送完整 URL”后才发送完整网址。请使用你信任的 AI 服务。
-- 设置、报告、备份和功能印象索引保存在本地。浏览历史不发送给 AI；常访问书签功能开启时才会请求可选的 `history` 权限。
+- 设置、报告、备份和功能印象索引保存在本地。API Key 仅用于向所选服务商发送认证请求，不会写入整理报告、书签备份或导出文件；浏览历史不发送给 AI，常访问书签功能开启时才会请求可选的 `history` 权限。
 - 扩展使用书签、存储、当前标签页和侧栏等权限。网站访问权限用于 AI 接口、网页元数据和失效链接检测：Chrome / Edge 安装时授予，Firefox 按需请求。
 
-具体数据和权限说明见[隐私说明](docs/privacy-policy.md)。
+具体数据边界与安全约束见 [扩展安全边界](architecture.md#扩展安全边界)。
+
+<a id="ai-provider"></a>
 
 ## ⚙️ AI Provider
 
-在首次引导或设置页选择 Provider，填写 API Key 和模型并测试连接。支持 OpenAI、DeepSeek、智谱 GLM、Kimi、Gemini、MiniMax、通义千问、豆包，以及兼容 Chat Completions 或 Responses 的自定义服务。模型可从检测结果中选择，也可手动输入。
+在首次引导或设置页选择 Provider，填写 API Key 和模型并测试连接。支持 OpenAI、DeepSeek、智谱 GLM、Kimi、Gemini、MiniMax、通义千问、火山方舟 / 豆包，以及兼容 Chat Completions 或 Responses 的自定义服务。
 
-自定义服务的 Base URL 填接口根地址（通常以 `/v1` 结尾），默认请求路径分别为 `/chat/completions` 或 `/responses`，也可自行调整。[模型列表检测说明](docs/model-discovery.md)
+自定义服务的 Base URL 填接口根地址（通常以 `/v1` 结尾），默认请求路径分别为 `/chat/completions` 或 `/responses`，也可自行调整。设置页支持检测可用模型并在本地缓存列表 24 小时（不含 API Key），也可直接手动填写模型名；切换模型后需重新测试连接并开启分类数据发送授权。
 
 未配置 API Key 时，浏览、管理、导入、备份和本地搜索仍可使用；AI 分类、深度回忆和索引补全需要配置 AI 服务。
 
@@ -214,6 +194,9 @@ Chromium 产物在 `dist/`；Firefox 开发产物在 `dist-firefox/`。Firefox �
 ```bash
 # 监听 Chromium 开发构建
 npm run dev
+
+# 本地预览构建页面
+npm run preview
 
 # 生成 Chrome / Edge 可加载产物
 npm run build
@@ -234,7 +217,7 @@ npx --no-install tsc --noEmit
 node --test tests/popup-quick-card.test.mjs tests/history.test.mjs
 ```
 
-界面变更需检查 360px 弹窗、侧边栏和设置页。样式与交互约定见 [设计规范](DESIGN.md)，其他验证要求见 [开发指南](AGENTS.md)。
+模块职责与跨浏览器边界见 [架构说明](architecture.md)，样式与交互约定见 [设计规范](DESIGN.md)，界面变更需检查 360px 弹窗、侧边栏和设置页，其余验证要求见 [开发指南](AGENTS.md)。
 
 ### 技术栈
 
@@ -261,12 +244,14 @@ src/
   sidebar/         Chromium side panel 与 Firefox 原生侧栏入口
   options/         设置页入口
   styles/          Tailwind 入口与全局样式
-scripts/           Manifest 后处理与图标生成脚本
+scripts/           Manifest 后处理、图标生成、演示录制与专项测试脚本
 tests/             按功能组织的回归测试
 public/icons/      扩展图标
 manifest.json      Chromium 开发态扩展清单
 manifests/firefox.json  Firefox 开发态扩展清单
-docs/              隐私说明与 Firefox 构建、测试、签名指南
+architecture.md    扩展架构、运行边界与安全约束
+DESIGN.md          页面视觉与交互设计规范
+AGENTS.md          开发约定与验证规则
 ```
 
 ## 📌 当前状态与限制
