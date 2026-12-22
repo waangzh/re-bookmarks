@@ -4,8 +4,8 @@ import { getPreferenceFingerprint } from "./preferenceSafety";
 const key = (path: string[]) => JSON.stringify(path);
 
 export function classificationPolicyFingerprint(settings: Settings) {
-  const text = JSON.stringify([settings.allowNestedFolders, settings.maxNestingLevel, settings.maxTopLevelFolders,
-    settings.maxSubfoldersPerFolder, settings.unclassifiedHandling, settings.customPrompt]);
+  const text = JSON.stringify(["built-in-classification-v1", settings.allowNestedFolders, settings.maxNestingLevel,
+    settings.maxTopLevelFolders, settings.maxSubfoldersPerFolder, settings.unclassifiedHandling]);
   let hash = 2166136261;
   for (const char of text) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
   return (hash >>> 0).toString(16);

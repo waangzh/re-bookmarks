@@ -139,6 +139,8 @@ function harness(options = {}) {
     state,
     analyze: () => habits.analyzeAndSaveFolderHabits(),
     analyzeAI: () => provider.analyzeFolderHabitsWithAI(config, samples, fallback),
+    exportProfile: habits.exportFolderHabitProfile,
+    importProfile: habits.importFolderHabitProfileJson,
   };
 }
 
@@ -236,6 +238,27 @@ test("successful refresh preserves feedback recorded during the request", async 
   assert.equal(state.cleared, 1);
   assert.ok(state.requests[0].messages[1].content.includes("https://example.com/docs"));
   assert.ok(!state.requests[0].messages[1].content.includes("private"));
+});
+
+test("successful refresh preserves a saved manual hint, including an intentionally cleared hint", async () => {
+  for (const promptHint of ["Use a single folder for documentation", ""]) {
+    const { analyze } = harness({ stored: { ...existingProfile, promptHint, promptHintEdited: true } });
+    const profile = await analyze();
+    assert.equal(profile.promptHint, promptHint);
+    assert.equal(profile.promptHintEdited, true);
+    assert.equal(profile.summary, aiProfile.summary);
+  }
+});
+
+test("a profile containing only a manual hint survives export and import", async () => {
+  const { exportProfile, importProfile } = harness();
+  const exported = exportProfile({
+    ...existingProfile, preferredTopLevelFolders: [], folderRules: [], learning: undefined,
+    promptHint: "Use one folder per topic", promptHintEdited: true,
+  });
+  const imported = await importProfile(exported);
+  assert.equal(imported.promptHint, "Use one folder per topic");
+  assert.equal(imported.promptHintEdited, true);
 });
 
 test("whitelist changes prevent writes even when an old profile exists", async () => {

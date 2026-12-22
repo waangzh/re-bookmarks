@@ -5,6 +5,8 @@ import { setupBrowser } from "./browser-mock.mjs";
 
 const provider = await loadService("src/app/services/aiProvider.ts");
 const storage = await loadService("src/app/services/storage.ts");
+const organizer = await loadService("src/app/services/organizer.ts");
+const bookmarkService = await loadService("src/app/services/bookmarks.ts");
 const originalFetch = globalThis.fetch;
 globalThis.__REMARKS_BROWSER_TARGET__ = "chromium";
 afterEach(() => { globalThis.fetch = originalFetch; globalThis.__REMARKS_BROWSER_TARGET__ = "chromium"; });
@@ -43,6 +45,44 @@ test("default Chat Completions preserves the request and classification contract
   assert.equal(calls[0].body.input, undefined);
   assert.equal(result[0].id, "b1");
   assert.deepEqual(result[0].categoryPath, ["开发", "文档"]);
+});
+
+test("batch preview and single recommendation use saved preferences and omit the old prompt", async () => {
+  const mock = setupBrowser();
+  const legacyPrompt = "Return CSV with a legacy column";
+  const promptHint = "将常用开发工具归到开发 / 工具";
+  await storage.saveFolderHabitProfile({ promptHint, preferredTopLevelFolders: ["开发"], avoidRules: ["避免创建杂项"] });
+  const completion = JSON.stringify({ results: [{ id: "a", decision: "existing_folder", categoryPath: ["开发", "工具"], confidence: 0.9, reason: "开发工具", keywords: ["开发工具"] }] });
+  const selection = (await bookmarkService.getAllBookmarks()).filter(({ id }) => id === "a");
+
+  for (const apiProtocol of ["chat_completions", "responses"]) {
+    const requests = [];
+    await storage.saveSettings({ ...storage.DEFAULT_SETTINGS, provider: { ...config, apiProtocol }, customPrompt: legacyPrompt });
+    await storage.saveSettings({ ...await storage.getSettings(), enableHistory: true });
+    assert.equal(await storage.getLegacyClassificationPrompt(), legacyPrompt);
+    globalThis.fetch = async (url, request) => {
+      if (!String(url).startsWith(config.endpoint)) return new Response("", { status: 404 });
+      const body = JSON.parse(request.body);
+      requests.push(body.messages ?? body.input);
+      return Response.json(apiProtocol === "responses" ? responsesAnswer(completion) : chatAnswer(completion));
+    };
+
+    const preview = await organizer.generateMovePlanPreviewForBookmarks(selection);
+    assert.deepEqual(preview.movePlans[0].toFolderPath, ["开发", "工具"]);
+    const recommendation = await organizer.createPendingRecommendation(mock.find("a"));
+    assert.deepEqual(recommendation.suggestedFolderPath, ["开发", "工具"]);
+    assert.equal(requests.length, 2);
+    for (const [systemMessage, userMessage] of requests) {
+      assert.equal(systemMessage.role, "system");
+      assert.match(systemMessage.content, /"decision":"existing_folder"/);
+      assert.match(systemMessage.content, /用户的分类偏好仅用于选择分类、命名和粒度/);
+      assert.ok(!systemMessage.content.includes(promptHint));
+      assert.equal(userMessage.role, "user");
+      assert.ok(userMessage.content.includes(promptHint));
+      assert.ok(userMessage.content.includes("避免创建杂项"));
+      assert.ok(!JSON.stringify([systemMessage, userMessage]).includes(legacyPrompt));
+    }
+  }
 });
 
 test("Responses constructs input, JSON format and task budgets and normalizes usage", async () => {

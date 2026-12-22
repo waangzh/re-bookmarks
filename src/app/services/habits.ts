@@ -211,7 +211,7 @@ function parseImportedLearning(value: unknown): FolderHabitProfile["learning"] {
   };
 }
 
-function parseImportProfile(value: unknown): Pick<FolderHabitProfile, "summary" | "preferredTopLevelFolders" | "folderRules" | "avoidRules" | "promptHint" | "learning"> {
+function parseImportProfile(value: unknown): FolderHabitExportV1["profile"] {
   if (!isRecord(value)) throw new Error("导入文件缺少 profile 对象");
 
   const folderRules = Array.isArray(value.folderRules)
@@ -230,6 +230,7 @@ function parseImportProfile(value: unknown): Pick<FolderHabitProfile, "summary" 
     folderRules,
     avoidRules: asStringArray(value.avoidRules),
     promptHint: typeof value.promptHint === "string" ? value.promptHint : "",
+    promptHintEdited: value.promptHintEdited === true ? true : undefined,
     learning: parseImportedLearning(value.learning),
   };
 }
@@ -239,6 +240,7 @@ function hasImportContent(profile: FolderHabitProfile) {
     profile.preferredTopLevelFolders.length ||
     profile.folderRules.length ||
     profile.avoidRules.length ||
+    profile.promptHint ||
     Boolean(profile.learning?.categoryCorrections.length) ||
     Boolean(profile.learning?.domainPreferences.length) ||
     Boolean(profile.learning?.rejectedFolderPaths.length)
@@ -312,6 +314,7 @@ export function exportFolderHabitProfile(profile: FolderHabitProfile): string {
       folderRules: cleaned.folderRules,
       avoidRules: cleaned.avoidRules,
       promptHint: cleaned.promptHint,
+      promptHintEdited: cleaned.promptHintEdited,
       learning: cleaned.learning,
     },
   };
@@ -492,6 +495,8 @@ export async function analyzeAndSaveFolderHabits(): Promise<FolderHabitProfile> 
     id: `habit-${Date.now()}`,
     createdAt: Date.now(),
     ...analyzed,
+    promptHint: currentProfile?.promptHintEdited ? currentProfile.promptHint : analyzed.promptHint,
+    promptHintEdited: currentProfile?.promptHintEdited,
     analysisSource,
     analysisWarning: analysisWarning ? `${analysisWarning}。已使用本地规则生成画像（非 AI 分析）` : undefined,
     whitelistFingerprint: initialWhitelist,

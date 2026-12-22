@@ -14,7 +14,6 @@ import {
   FolderTree,
   KeyRound,
   PanelRight,
-  RotateCcw,
   RefreshCw,
   ShieldCheck,
   SlidersHorizontal,
@@ -28,7 +27,6 @@ import { requestClearPreviewTask } from "../services/previewTask";
 import { ensureRequiredHostPermission } from "../services/hostPermissions";
 import {
   clearPreviewPlan,
-  DEFAULT_CLASSIFY_PROMPT,
   DEFAULT_SETTINGS,
   getModelCatalog,
   MODEL_CATALOG_TTL_MS,
@@ -691,28 +689,6 @@ export function Options() {
                       className="extension-control"
                     />
                   </div>
-                </div>
-
-                <div className="extension-field">
-                  <div className="extension-field__label-row">
-                    <label>自定义 Prompt</label>
-                    <button
-                      type="button"
-                      className="extension-text-button"
-                      onClick={() => setDraft({ ...draft, customPrompt: DEFAULT_CLASSIFY_PROMPT })}
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                      恢复默认
-                    </button>
-                  </div>
-                  <textarea
-                    value={draft.customPrompt ?? DEFAULT_CLASSIFY_PROMPT}
-                    onChange={(event) => setDraft({ ...draft, customPrompt: event.target.value })}
-                    placeholder={DEFAULT_CLASSIFY_PROMPT}
-                    rows={8}
-                    className="extension-control extension-textarea"
-                  />
-                  <p>请保留输出 schema 中的 id、categoryPath、confidence 和 reason。</p>
                 </div>
 
                 <div className="extension-summary-panel provider-summary">

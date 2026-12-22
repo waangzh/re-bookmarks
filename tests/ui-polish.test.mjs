@@ -126,7 +126,6 @@ function mountOptions(initialSettings, { failSave = false, sidebarAvailable = tr
     "../services/hostPermissions": { ensureRequiredHostPermission: async () => {} },
     "../services/storage": {
       clearPreviewPlan,
-      DEFAULT_CLASSIFY_PROMPT: "prompt",
       DEFAULT_SETTINGS,
       getModelCatalog: async () => null,
       MODEL_CATALOG_TTL_MS: 86400000,

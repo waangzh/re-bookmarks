@@ -51,6 +51,8 @@ flowchart LR
 
 ### 新书签推荐与管理工具
 
+批量整理和新书签推荐共用内置分类规则及 JSON 输出要求。「分类偏好」提供归类、命名和粒度提示，随书签输入作为用户消息发送，输出仍须经运行时解析和校验。旧版自定义提示只保留在本地，供用户从「高级：整体分类提示」查看原文并手动迁移规则。 [分类请求](src/app/services/aiProvider.ts) · [分类偏好](src/app/components/HabitPresets.tsx)
+
 - 新增书签时，后台调用 `createPendingRecommendation`，将结果留在推荐队列。接受推荐时，`acceptRecommendations` 将批准项转换成移动计划并复用 `executeMovePlans`。见 [后台入口](src/background/index.ts) 和 [recommendations.ts](src/app/services/recommendations.ts)。
 - 链接检测由用户启动，经 `bookmarkTasks` 发送后台消息并保存扫描报告。网络检测结果供用户判断，删除由页面另行确认。重复项和失效项的批量删除有各自的备份入口，单项管理操作沿用 `ManageBookmarks` 的现有编排。见 [bookmarkTasks.ts](src/app/services/bookmarkTasks.ts) 和 [ManageBookmarks.tsx](src/app/components/ManageBookmarks.tsx)。
 

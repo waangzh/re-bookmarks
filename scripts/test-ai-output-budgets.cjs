@@ -205,6 +205,7 @@ function optionsHarness(settings, storage, provider) {
     "./ModelOptionsList": { ModelOptionsList: () => null },
     "../services/aiProvider": provider,
     "../services/history": {},
+    "../services/sidePanel": { canOpenExtensionSidebar: () => true },
     "../services/previewTask": { requestClearPreviewTask: async () => {} },
     "../services/hostPermissions": {},
     "../services/storage": storage,
@@ -218,6 +219,7 @@ function optionsHarness(settings, storage, provider) {
   };
   return {
     input,
+    render,
     change(id, value) { input(id).props.onChange({ target: { value } }); },
     switchProvider(type) {
       const select = nodes(render(), (item) => item.props.options?.some((option) => option.value === "deepseek"))[0];
@@ -233,8 +235,10 @@ test("advanced controls edit drafts, clear overrides, inherit defaults and retai
   const { storage } = storageHarness({
     provider: { ...config, maxTokens: 1800, classificationMaxTokens: 5000, impressionMaxTokens: 900 },
     providerConfigs: { custom: { ...config, type: "custom", maxTokens: 3000, classificationMaxTokens: 6000 } },
+    customPrompt: "Legacy classification prompt",
   });
   const view = optionsHarness(await storage.getSettings(), storage, provider);
+  assert.equal(nodes(view.render(), (item) => item.type === "textarea").length, 0);
   assert.equal(view.input("provider-classification-max-tokens").props.value, 5000);
   view.change("provider-classification-max-tokens", "");
   view.change("provider-max-tokens", "2000");

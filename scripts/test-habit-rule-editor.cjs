@@ -56,6 +56,7 @@ function harness(options = {}) {
           if (state.length <= index) {
             state[index] = index === 0 ? structuredClone(fixture)
               : index === 1 ? "idle"
+              : index === 2 ? options.legacyPrompt
                 : typeof initial === "function" ? initial() : initial;
           }
           return [state[index], (value) => {
@@ -68,6 +69,7 @@ function harness(options = {}) {
       if (id === "react/jsx-runtime" || id === "lucide-react") return require(id);
       if (id === "./PageHeading") return { PageHeading: () => null };
       if (id === "./TopNotice") return { TopNotice: function TopNotice() {}, TopNotices: function TopNotices() {} };
+      if (id === "../services/storage") return { getLegacyClassificationPrompt: async () => options.legacyPrompt };
       assert.equal(id, "../services/habits");
       return {
         getFolderHabitProfile: async () => structuredClone(fixture),
@@ -102,6 +104,21 @@ function harness(options = {}) {
   };
   return { render, row, edit, changePath, changePattern, remove, click, saved };
 }
+
+test("old custom prompt is read-only and the overall classification hint is saved independently", async () => {
+  const legacyPrompt = "Legacy template with a JSON example";
+  const view = harness({ legacyPrompt });
+  const tree = view.render();
+  const legacy = nodes(tree, (node) => node.props["aria-label"] === "旧版自定义提示原文")[0];
+  const hint = nodes(tree, (node) => node.props["aria-label"] === "整体分类提示")[0];
+  assert.equal(legacy.props.readOnly, true);
+  assert.equal(legacy.props.value, legacyPrompt);
+  assert.equal(hint.props.value, fixture.promptHint);
+  hint.props.onChange({ target: { value: "Use one folder per topic" } });
+  await view.click("保存调整");
+  assert.equal(view.saved[0].promptHint, "Use one folder per topic");
+  assert.equal(view.saved[0].promptHintEdited, true);
+});
 
 test("default rows show names and editable descriptions, with no path controls or per-row save", () => {
   const view = harness();

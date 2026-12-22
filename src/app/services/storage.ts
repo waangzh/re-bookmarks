@@ -42,7 +42,8 @@ export const MODEL_CATALOG_TTL_MS = 24 * 60 * 60 * 1000;
 export const REPORT_HISTORY_LIMIT = 5;
 export const BACKUP_HISTORY_LIMIT = 5;
 
-export const DEFAULT_CLASSIFY_PROMPT = `你是浏览器书签分类助手。请根据书签标题和域名进行智能分类，输出合法的 JSON 格式。
+// Kept only to distinguish saved defaults from user text on the classification preferences page.
+const LEGACY_DEFAULT_CLASSIFY_PROMPT = `你是浏览器书签分类助手。请根据书签标题和域名进行智能分类，输出合法的 JSON 格式。
 
 分类要求：
 1. 优先使用通用、简洁的文件夹名称
@@ -75,7 +76,6 @@ export const DEFAULT_SETTINGS: Settings = {
   unclassifiedHandling: "preserveSourcePath",
   enableHistory: false,
   sendFullUrl: false,
-  customPrompt: DEFAULT_CLASSIFY_PROMPT,
 };
 
 function hasChromeStorage() {
@@ -136,6 +136,13 @@ export async function setStorageValue<T>(key: string, value: T): Promise<void> {
 export async function getSettings(): Promise<Settings> {
   const settings = await getStorageValue<Partial<Settings>>(STORAGE_KEYS.settings, DEFAULT_SETTINGS);
   return mergeSettings(settings);
+}
+
+export async function getLegacyClassificationPrompt(): Promise<string | undefined> {
+  const { customPrompt } = await getSettings();
+  if (typeof customPrompt !== "string") return undefined;
+  const trimmed = customPrompt.trim();
+  return trimmed && trimmed !== LEGACY_DEFAULT_CLASSIFY_PROMPT ? customPrompt : undefined;
 }
 
 export function saveSettings(settings: Settings): Promise<void> {

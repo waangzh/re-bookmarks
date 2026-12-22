@@ -355,7 +355,8 @@ export type Settings = {
   unclassifiedHandling: UnclassifiedHandling;
   enableHistory: boolean;
   sendFullUrl: boolean;
-  customPrompt?: string;
+  /** Legacy text kept locally so users can recover their own classification rules. */
+  readonly customPrompt?: string;
 };
 
 export type FailedMove = {
@@ -454,6 +455,7 @@ export type FolderHabitProfile = {
   }>;
   avoidRules: string[];
   promptHint: string;
+  promptHintEdited?: true;
   analysisSource?: "ai" | "fallback";
   analysisWarning?: string;
   whitelistFingerprint?: string;
@@ -503,7 +505,7 @@ export type FolderHabitProfile = {
 export type FolderHabitExportV1 = {
   version: 1;
   exportedAt: number;
-  profile: Pick<FolderHabitProfile, "summary" | "preferredTopLevelFolders" | "folderRules" | "avoidRules" | "promptHint" | "learning">;
+  profile: Pick<FolderHabitProfile, "summary" | "preferredTopLevelFolders" | "folderRules" | "avoidRules" | "promptHint" | "promptHintEdited" | "learning">;
 };
 
 export type FrequentBookmark = {

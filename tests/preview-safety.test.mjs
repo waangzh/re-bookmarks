@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadService } from "./load-service.mjs";
 const { getPlanSummary, getPlanChangeReason, classificationPolicyFingerprint, parsePreviewReview } = await loadService("src/app/services/previewSafety.ts");
-const settings = { maxNestingLevel: 2, customPrompt: "原规则" };
+const settings = { maxNestingLevel: 2 };
 const source = { id: "a", parentId: "f", title: "中文长标题", url: "https://a.test/?q=1", path: ["开发", "资料"] };
 const plan = { bookmarkId: "a", bookmarkTitle: source.title, bookmarkUrl: source.url, fromParentId: "f", sourceFolderPath: source.path, toFolderPath: ["开发", "工具"], expectedTargetId: "target", policyFingerprint: classificationPolicyFingerprint(settings) };
 const folders = [{ id: "target", path: plan.toFolderPath }];
@@ -12,7 +12,11 @@ test("源快照、目录身份与规则改变均使旧批准失效", () => {
   assert.ok(getPlanChangeReason(plan, undefined, folders, settings));
   assert.ok(getPlanChangeReason(plan, source, [], settings));
   assert.ok(getPlanChangeReason(plan, source, [{ id: "target", path: ["改名"] }], settings));
-  assert.ok(getPlanChangeReason(plan, source, folders, { ...settings, customPrompt: "新规则" }));
+  assert.ok(getPlanChangeReason(plan, source, folders, { ...settings, maxNestingLevel: 1 }));
+  const legacySettings = { ...settings, customPrompt: "原规则" };
+  assert.equal(getPlanChangeReason(plan, source, folders, legacySettings), null);
+  // Fingerprint recorded for legacySettings before the built-in policy replaced the custom prompt.
+  assert.match(getPlanChangeReason({ ...plan, policyFingerprint: "fb15f1b1" }, source, folders, legacySettings), /分类规则已变化/);
 });
 test("摘要按条目互斥统计，目录前缀去重，保持原位不进入变更清单", () => {
   const result = getPlanSummary([plan, plan, { ...plan, bookmarkId: "b", keepInPlace: true }], [source], [{ path: ["开发"] }]);

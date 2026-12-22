@@ -30,6 +30,7 @@ import {
   importFolderHabitProfileJson,
   saveEditedFolderHabitProfile,
 } from "../services/habits";
+import { getLegacyClassificationPrompt } from "../services/storage";
 
 const emptyProfile = (): FolderHabitProfile => ({
   id: `habit-${Date.now()}`,
@@ -171,6 +172,7 @@ function FolderPathBuilder({ value, onChange }: FolderPathBuilderProps) {
 export function HabitPresets() {
   const [profile, setProfile] = useState<FolderHabitProfile | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "analyzing" | "saving" | "error">("loading");
+  const [legacyPrompt, setLegacyPrompt] = useState<string>();
   const [message, setMessage] = useState("");
   const [messageTone, setMessageTone] = useState<"success" | "warning" | "error">("success");
   const [openFolderGroups, setOpenFolderGroups] = useState<Set<string>>(() => new Set());
@@ -179,6 +181,7 @@ export function HabitPresets() {
   const importInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    void getLegacyClassificationPrompt().then(setLegacyPrompt);
     getFolderHabitProfile()
       .then(async (stored) => {
         if (!stored) {
@@ -815,11 +818,24 @@ export function HabitPresets() {
             <ChevronRight className="w-4 h-4 habit-advanced-details__chevron" aria-hidden="true" />
           </summary>
           <AutoResizeTextarea
+            aria-label="整体分类提示"
+            aria-describedby="habit-prompt-help"
             value={current.promptHint}
-            onChange={(event) => updateProfile((item) => ({ ...item, promptHint: event.target.value }))}
-            placeholder="可选：补充自动学习无法表达的特殊分类原则。"
+            onChange={(event) => updateProfile((item) => ({ ...item, promptHint: event.target.value, promptHintEdited: true }))}
+            placeholder="例如：产品文档和 API 参考统一归入「开发 / 文档」。"
+            disabled={isBusy}
             className="habit-prompt-textarea"
           />
+          <p id="habit-prompt-help" className="habit-empty-text">补充目录命名或归类规则，点击「保存调整」后生效。更新书签画像时会保留手动编辑的提示。</p>
+          {legacyPrompt && (
+            <details className="habit-help-details">
+              <summary>查看旧版自定义提示<ChevronRight className="w-3 h-3" aria-hidden="true" /></summary>
+              <div className="extension-field">
+                <p>旧提示已停用。可将其中的分类规则复制到上方，再点击「保存调整」。</p>
+                <textarea aria-label="旧版自定义提示原文" value={legacyPrompt} readOnly rows={4} className="extension-control extension-textarea" />
+              </div>
+            </details>
+          )}
         </details>
       </div>
     </div>

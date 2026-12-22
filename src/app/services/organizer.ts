@@ -480,7 +480,6 @@ export async function generateMovePlanPreviewForBookmarks(
           maxTopLevelFolders: settings.maxTopLevelFolders,
           maxSubfoldersPerFolder: settings.maxSubfoldersPerFolder,
           habitProfile,
-          customPrompt: settings.customPrompt,
           existingCategories: existingCategoriesForBatch?.length ? existingCategoriesForBatch : undefined,
           existingFolderPaths,
           signal: options.signal,
@@ -981,7 +980,6 @@ async function createPendingRecommendationInternal(bookmark: chrome.bookmarks.Bo
         maxTopLevelFolders: settings.maxTopLevelFolders,
         maxSubfoldersPerFolder: settings.maxSubfoldersPerFolder,
         habitProfile,
-        customPrompt: settings.customPrompt,
         existingFolderPaths,
       });
       if (!aiResult) {
