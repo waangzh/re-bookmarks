@@ -3610,12 +3610,48 @@ select.extension-control option,
   height: 100%;
   border-radius: inherit;
   background: var(--remarks-blue-solid);
-  transition: width 160ms ease;
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bookmark-task-progress--active span {
+  position: relative;
+  overflow: hidden;
+}
+
+.bookmark-task-progress--indeterminate span {
+  width: 24%;
+  opacity: 0.55;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .bookmark-task-panel__spin {
     animation: bookmark-task-spin 900ms linear infinite;
+  }
+
+  .bookmark-task-progress--indeterminate span {
+    width: 38%;
+    opacity: 1;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--remarks-blue-solid) 28%,
+      var(--remarks-blue-solid) 72%,
+      transparent 100%
+    );
+    animation: bookmark-task-indeterminate 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  .bookmark-task-progress--active span::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.42) 50%,
+      transparent 100%
+    );
+    animation: bookmark-task-shimmer 1.8s ease-in-out infinite;
   }
 }
 
@@ -4515,6 +4551,7 @@ label.bookmark-task-row__label:has(input:enabled) {
   gap: 7px;
   margin: 0;
   min-width: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .impression-coverage__icon {
@@ -4523,6 +4560,12 @@ label.bookmark-task-row__label:has(input:enabled) {
   flex: 0 0 auto;
   margin-top: 1px;
   color: var(--remarks-blue);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .impression-coverage--running .impression-coverage__icon {
+    animation: impression-sparkle-pulse 2.2s ease-in-out infinite;
+  }
 }
 
 .impression-coverage__text > span {
@@ -4582,39 +4625,94 @@ label.bookmark-task-row__label:has(input:enabled) {
 
 .impression-backfill {
   display: grid;
-  gap: 7px;
-  padding: 9px 10px;
-  border: 1px solid var(--remarks-soft-border);
-  border-radius: 8px;
-  background: var(--remarks-surface-subtle);
+  gap: 9px;
+  padding: 9px 11px;
+  border-radius: var(--remarks-radius-control);
+  background: var(--remarks-soft);
+}
+
+.impression-backfill .bookmark-task-progress {
+  height: 6px;
+  background: color-mix(in srgb, var(--remarks-blue) 14%, transparent);
 }
 
 .impression-backfill__head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
   min-width: 0;
 }
 
-.impression-backfill__head > span {
+.impression-backfill__status {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
   min-width: 0;
-  color: var(--remarks-blue);
+  color: var(--remarks-blue-ink);
   font-size: 12px;
+  font-weight: 500;
   line-height: 1.5;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
-.impression-backfill__head .extension-text-button {
+.impression-backfill__spin {
+  width: 14px;
+  height: 14px;
   flex: 0 0 auto;
-  margin-top: -1px;
+  margin-top: 2px;
   color: var(--remarks-blue);
-  font-size: 12px;
 }
 
-.impression-backfill__head .extension-text-button:hover {
-  color: var(--remarks-blue);
-  background: var(--remarks-soft);
+.impression-backfill__failed {
+  color: var(--remarks-red);
+  font-weight: 400;
+}
+
+.impression-backfill__stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  min-height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--remarks-soft-border);
+  border-radius: var(--remarks-radius-control);
+  background: var(--remarks-surface);
+  color: var(--remarks-ink-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease;
+}
+
+.impression-backfill__stop:hover {
+  background: var(--remarks-red-soft);
+  border-color: var(--remarks-red-border);
+  color: var(--remarks-red);
+}
+
+.impression-backfill__stop:active {
+  transform: translateY(0.5px);
+}
+
+.impression-backfill__stop-icon {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  fill: currentColor;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .impression-backfill {
+    animation: extension-panel-enter 180ms ease-out;
+  }
+
+  .impression-backfill__spin {
+    animation: bookmark-task-spin 900ms linear infinite;
+  }
 }
 
 /* V2：搜索框 + AI 深度回忆入口 */
@@ -5467,6 +5565,36 @@ label.bookmark-task-row__label:has(input:enabled) {
 @keyframes bookmark-task-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes bookmark-task-indeterminate {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(280%);
+  }
+}
+
+@keyframes bookmark-task-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+@keyframes impression-sparkle-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.58;
+    transform: scale(0.92);
   }
 }
 

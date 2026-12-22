@@ -23,8 +23,10 @@ import {
   EyeOff,
   X,
   Check,
+  Loader2,
   RefreshCw,
   Sparkles,
+  Square,
   Shield,
   ShieldCheck,
   TriangleAlert,
@@ -2614,7 +2616,7 @@ export function ManageBookmarks() {
         )}
         {searchQuery && <button type="button" className="extension-text-button" onClick={() => setSearchQuery("")}>清除搜索</button>}
         {taskMode !== "invalid" && taskMode !== "unsorted" && taskMode !== "duplicate" && (
-          <div className="impression-coverage" role="status">
+          <div className={`impression-coverage${backfillRunning ? " impression-coverage--running" : ""}`} role="status">
             <p className="impression-coverage__text">
               <Sparkles className="impression-coverage__icon" aria-hidden="true" />
               <span>
@@ -2624,14 +2626,31 @@ export function ManageBookmarks() {
             {backfillRunning ? (
               <div className="impression-backfill">
                 <div className="impression-backfill__head">
-                  <span>
-                    本次已处理 <span className="whitespace-nowrap">{backfillProgress.processed} / {backfillProgress.total}</span>
-                    {backfillProgress.failed > 0 && <span className="whitespace-nowrap">（{backfillProgress.failed} 个失败）</span>}
+                  <span className="impression-backfill__status">
+                    <Loader2 className="impression-backfill__spin" aria-hidden="true" />
+                    <span>
+                      本次已处理 <span className="whitespace-nowrap">{backfillProgress.processed} / {backfillProgress.total}</span>
+                      {backfillProgress.failed > 0 && <span className="impression-backfill__failed whitespace-nowrap">（{backfillProgress.failed} 个失败）</span>}
+                    </span>
                   </span>
-                  <button type="button" onClick={() => backfillAbortRef.current?.abort()} className="extension-text-button">停止</button>
+                  <button
+                    type="button"
+                    onClick={() => backfillAbortRef.current?.abort()}
+                    className="impression-backfill__stop"
+                  >
+                    <Square className="impression-backfill__stop-icon" aria-hidden="true" />
+                    <span>停止</span>
+                  </button>
                 </div>
-                <div className="bookmark-task-progress" aria-hidden="true">
-                  <span style={{ width: `${Math.round((backfillProgress.processed / Math.max(1, backfillProgress.total)) * 100)}%` }} />
+                <div
+                  className={`bookmark-task-progress ${backfillProgress.processed === 0 ? "bookmark-task-progress--indeterminate" : "bookmark-task-progress--active"}`}
+                  aria-hidden="true"
+                >
+                  <span
+                    style={backfillProgress.processed === 0
+                      ? undefined
+                      : { width: `${Math.round((backfillProgress.processed / Math.max(1, backfillProgress.total)) * 100)}%` }}
+                  />
                 </div>
               </div>
             ) : missingImpressionCount > 0 ? (
