@@ -2618,16 +2618,15 @@ export function ManageBookmarks() {
             <p className="impression-coverage__text">
               <Sparkles className="impression-coverage__icon" aria-hidden="true" />
               <span>
-                用途索引 <strong>{semanticCoverage.indexed}</strong> / {semanticCoverage.total}
+                用途索引覆盖 <span className="whitespace-nowrap"><strong>{semanticCoverage.indexed}</strong> / {semanticCoverage.total}</span>
               </span>
             </p>
             {backfillRunning ? (
               <div className="impression-backfill">
                 <div className="impression-backfill__head">
                   <span>
-                    {backfillProgress.phase === "retrying_ai" ? "正在小批量重试未完成的书签…" : backfillProgress.phase === "requesting_ai" ? "正在分析书签用途…" : backfillProgress.phase === "saving" ? "正在保存用途信息…" : "正在准备…"}
-                    {" "}{backfillProgress.processed}/{backfillProgress.total}，已完成 {backfillProgress.indexed} 个
-                    {backfillProgress.failed > 0 && `，${backfillProgress.failed} 条失败`}
+                    本次已处理 <span className="whitespace-nowrap">{backfillProgress.processed} / {backfillProgress.total}</span>
+                    {backfillProgress.failed > 0 && <span className="whitespace-nowrap">（{backfillProgress.failed} 个失败）</span>}
                   </span>
                   <button type="button" onClick={() => backfillAbortRef.current?.abort()} className="extension-text-button">停止</button>
                 </div>
