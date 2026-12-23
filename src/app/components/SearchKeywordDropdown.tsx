@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode, type RefObject } from "react";
-import { ArrowRight, Clock, PencilLine, Plus, X } from "lucide-react";
+import { Clock, PencilLine, Plus, X } from "lucide-react";
 import type { BookmarkImpressionMeta } from "../types";
 import { getTopImpressionKeywords } from "../services/semanticIndex";
 import { getStorageValue, setStorageValue, STORAGE_KEYS } from "../services/storage";
@@ -61,7 +61,7 @@ export function SearchKeywordDropdown({
 
   useEffect(() => {
     if (open && editing) {
-      newKeywordRef.current?.focus();
+      newKeywordRef.current?.focus({ preventScroll: true });
     }
   }, [editing, open]);
 
@@ -149,6 +149,22 @@ export function SearchKeywordDropdown({
     setNewKeyword("");
   };
 
+  const removeKeyword = async (index: number) => {
+    if (saving) return;
+    const next = keywords.filter((_, i) => i !== index);
+    setSaving(true);
+    setError("");
+    if (shellRef.current?.contains(document.activeElement)) searchRef.current?.focus();
+    try {
+      await setStorageValue(STORAGE_KEYS.homeSearchKeywords, next);
+      setSavedKeywords(next);
+    } catch {
+      setError("删除失败，请重试");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const renderDrawer = open || (closing && !hasQuery);
 
   return (
@@ -183,7 +199,8 @@ export function SearchKeywordDropdown({
         if (!open) { setFocused(true); return; }
         const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>(".home-search-suggestion, .home-search-edit"));
         if (!buttons.length) return;
-        const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        const activeButton = (document.activeElement as HTMLElement | null)?.closest(".home-search-suggestion-row")?.querySelector<HTMLButtonElement>(".home-search-suggestion") ?? (document.activeElement as HTMLButtonElement);
+        const index = buttons.indexOf(activeButton);
         const next = index < 0 ? (event.key === "ArrowDown" ? 0 : buttons.length - 1) : (index + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length;
         buttons[next]?.focus();
       }}
@@ -204,30 +221,45 @@ export function SearchKeywordDropdown({
           aria-hidden={!open || undefined}
         >
           <div className="home-search-drawer__inner">
-            <ScrollEdges id={open ? dropdownId : undefined} className="home-search-dropdown" role={open ? "dialog" : undefined} aria-label={open ? "快捷搜索标签" : undefined}>
-              <div className="scroll-edges__viewport">
-                {editing ? (
-                  <div className="home-keyword-editor">
-                    {draft.map((keyword, index) => (
-                      <div className="home-keyword-editor__row" key={index}>
-                        <input
-                          aria-label={`编辑标签 ${index + 1}`}
-                          value={keyword}
-                          maxLength={40}
-                          tabIndex={open ? undefined : -1}
-                          onChange={(event) => setDraft((current) => current.map((item, i) => (i === index ? event.target.value : item)))}
-                        />
-                        <button
-                          type="button"
-                          tabIndex={open ? undefined : -1}
-                          aria-label={`删除标签 ${keyword || index + 1}`}
-                          onClick={() => setDraft((current) => current.filter((_, i) => i !== index))}
-                        >
-                          <X aria-hidden="true" />
-                        </button>
-                      </div>
-                    ))}
-                    <div className="home-keyword-editor__row">
+            {editing ? (
+              <div
+                id={open ? dropdownId : undefined}
+                className="home-search-dropdown home-search-dropdown--editing"
+                role={open ? "dialog" : undefined}
+                aria-label={open ? "快捷搜索标签" : undefined}
+              >
+                <div className="home-keyword-editor">
+                  <ScrollEdges className="home-keyword-editor__scroll">
+                    <div className="scroll-edges__viewport">
+                      {draft.length > 0 ? (
+                        draft.map((keyword, index) => (
+                          <div className="home-keyword-editor__row" key={index}>
+                            <input
+                              aria-label={`编辑标签 ${index + 1}`}
+                              value={keyword}
+                              maxLength={40}
+                              tabIndex={open ? undefined : -1}
+                              onChange={(event) => setDraft((current) => current.map((item, i) => (i === index ? event.target.value : item)))}
+                            />
+                            <button
+                              type="button"
+                              className="home-keyword-editor__remove"
+                              tabIndex={open ? undefined : -1}
+                              aria-label={`删除标签 ${keyword || index + 1}`}
+                              title={`删除标签 ${keyword || index + 1}`}
+                              onClick={() => setDraft((current) => current.filter((_, i) => i !== index))}
+                            >
+                              <X aria-hidden="true" />
+                            </button>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="home-keyword-editor__empty">暂无快捷标签，可在下方输入并添加</p>
+                      )}
+                    </div>
+                  </ScrollEdges>
+                  <div className="home-keyword-editor__footer">
+                    <div className="home-keyword-editor__row home-keyword-editor__row--new">
                       <input
                         ref={newKeywordRef}
                         aria-label="新标签"
@@ -243,30 +275,54 @@ export function SearchKeywordDropdown({
                           }
                         }}
                       />
-                      <button type="button" className="home-keyword-editor__add" tabIndex={open ? undefined : -1} onClick={addKeyword}>
+                      <button
+                        type="button"
+                        className="home-keyword-editor__add"
+                        tabIndex={open ? undefined : -1}
+                        disabled={saving || !newKeyword.trim()}
+                        onClick={addKeyword}
+                      >
                         <Plus aria-hidden="true" />添加
                       </button>
                     </div>
-                    {error && <p role="alert">{error}</p>}
+                    {error && <p className="home-keyword-editor__error" role="alert">{error}</p>}
                     <div className="home-keyword-editor__actions">
-                      <button type="button" tabIndex={open ? undefined : -1} disabled={saving} onClick={() => { searchRef.current?.focus(); setEditing(false); setError(""); }}>
+                      <button
+                        type="button"
+                        className="home-keyword-editor__cancel"
+                        tabIndex={open ? undefined : -1}
+                        disabled={saving}
+                        onClick={() => { searchRef.current?.focus(); setEditing(false); setError(""); }}
+                      >
                         取消
                       </button>
-                      <button type="button" tabIndex={open ? undefined : -1} disabled={saving} onClick={() => void saveKeywords()}>
+                      <button
+                        type="button"
+                        className="home-keyword-editor__save"
+                        tabIndex={open ? undefined : -1}
+                        disabled={saving}
+                        onClick={() => void saveKeywords()}
+                      >
                         {saving ? "保存中…" : "保存"}
                       </button>
                     </div>
                   </div>
-                ) : (
-                  <>
-                    {keywords.length > 0 ? (
-                      keywords.map((keyword, index) => (
+                </div>
+              </div>
+            ) : (
+              <ScrollEdges id={open ? dropdownId : undefined} className="home-search-dropdown" role={open ? "dialog" : undefined} aria-label={open ? "快捷搜索标签" : undefined}>
+                <div className="scroll-edges__viewport">
+                  {keywords.length > 0 ? (
+                    keywords.map((keyword, index) => (
+                      <div
+                        className="home-search-suggestion-row"
+                        key={keyword}
+                        style={{ "--item-index": index } as CSSProperties}
+                      >
                         <button
                           className="home-search-suggestion"
-                          key={keyword}
                           type="button"
                           tabIndex={open ? undefined : -1}
-                          style={{ "--item-index": index } as CSSProperties}
                           onClick={() => {
                             onQueryChange(keyword);
                             searchRef.current?.focus();
@@ -274,33 +330,44 @@ export function SearchKeywordDropdown({
                         >
                           <Clock aria-hidden="true" />
                           <span>{keyword}</span>
-                          <ArrowRight aria-hidden="true" />
                         </button>
-                      ))
-                    ) : (
-                      <p className="home-search-dropdown__empty">暂无快捷标签，可添加常用搜索词</p>
-                    )}
-                    <div className="home-search-dropdown__footer">
-                      <button
-                        className="home-search-edit"
-                        type="button"
-                        tabIndex={open ? undefined : -1}
-                        style={{ "--item-index": Math.min(keywords.length, 6) } as CSSProperties}
-                        onClick={() => {
-                          setDraft([...keywords]);
-                          setNewKeyword("");
-                          setError("");
-                          setEditing(true);
-                        }}
-                      >
-                        <PencilLine aria-hidden="true" />
-                        <span>编辑标签</span>
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-            </ScrollEdges>
+                        <button
+                          className="home-search-suggestion__remove"
+                          type="button"
+                          tabIndex={open ? undefined : -1}
+                          disabled={saving}
+                          aria-label={`删除标签 ${keyword}`}
+                          title={`删除标签 ${keyword}`}
+                          onClick={() => void removeKeyword(index)}
+                        >
+                          <X aria-hidden="true" />
+                        </button>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="home-search-dropdown__empty">暂无快捷标签，可添加常用搜索词</p>
+                  )}
+                  {error && <p className="home-search-dropdown__error" role="alert">{error}</p>}
+                  <div className="home-search-dropdown__footer">
+                    <button
+                      className="home-search-edit"
+                      type="button"
+                      tabIndex={open ? undefined : -1}
+                      style={{ "--item-index": Math.min(keywords.length, 6) } as CSSProperties}
+                      onClick={() => {
+                        setDraft([...keywords]);
+                        setNewKeyword("");
+                        setError("");
+                        setEditing(true);
+                      }}
+                    >
+                      <PencilLine aria-hidden="true" />
+                      <span>编辑标签</span>
+                    </button>
+                  </div>
+                </div>
+              </ScrollEdges>
+            )}
           </div>
         </div>
       )}

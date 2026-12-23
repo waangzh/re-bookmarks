@@ -857,11 +857,12 @@ test("全局 CSS 已清理历史冗余样式，颜色全量抽象为语义变量
   }
 });
 
-test("SearchKeywordDropdown 在紧凑弹窗高度下保持流内向下展开，不向上翻转并联动首页扩展状态", () => {
+test("SearchKeywordDropdown 在紧凑弹窗高度下保持流内向下展开，不向上翻转并联动首页扩展状态", async () => {
   const state = [];
   let cursor = 0;
   let effects = [];
   const openChanges = [];
+  const savedWrites = [];
   let queryValue = "";
 
   const exports = transpileComponent(
@@ -897,7 +898,9 @@ test("SearchKeywordDropdown 在紧凑弹窗高度下保持流内向下展开，�
       "../services/storage": {
         STORAGE_KEYS: { homeSearchKeywords: "homeSearchKeywords" },
         getStorageValue: async () => null,
-        setStorageValue: async () => {},
+        setStorageValue: async (key, value) => {
+          savedWrites.push({ key, value });
+        },
       },
       "./ScrollEdges": {
         ScrollEdges: ({ children, ...props }) => ({ type: "div", props: { ...props, children } }),
@@ -954,12 +957,33 @@ test("SearchKeywordDropdown 在紧凑弹窗高度下保持流内向下展开，�
   assert.ok(!String(dropdown.props.className).includes("is-above"));
   assert.equal(dropdown.props.style, undefined, "不应把下拉最大高度锁死在展开前的紧凑视口余量内");
   assert.equal(nodes(openedTree, (item) => item.props.className === "home-search-suggestion").length, 3);
+  const removeButtons = nodes(openedTree, (item) => item.props.className === "home-search-suggestion__remove");
+  assert.equal(removeButtons.length, 3);
+  const lucide = require("lucide-react");
+  assert.equal(nodes(openedTree, (item) => item.type === lucide.ArrowRight).length, 0);
+  assert.equal(nodes(openedTree, (item) => item.type === lucide.X).length, 3);
   assert.equal(openChanges.at(-1), true);
 
+  // 点击右侧叉叉按钮可直接移除对应快捷标签并保持下拉展开
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  removeButtons[0].props.onClick();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const afterRemoveTree = render();
+  assert.deepEqual(savedWrites.at(-1), { key: "homeSearchKeywords", value: ["设计灵感", "文档"] });
+  assert.equal(nodes(afterRemoveTree, (item) => item.props.className === "home-search-suggestion").length, 2);
+  assert.ok(String(afterRemoveTree.props.className).includes("home-search-shell--open"));
+
   // 进入编辑态后按 Escape 先退回标签列表，保持展开；再次按 Escape 收起
-  nodes(openedTree, (item) => item.props.className === "home-search-edit")[0].props.onClick();
+  nodes(afterRemoveTree, (item) => item.props.className === "home-search-edit")[0].props.onClick();
   const editingTree = render();
   assert.ok(nodes(editingTree, (item) => item.props.className === "home-keyword-editor").length === 1);
+  const editorScroll = nodes(editingTree, (item) => item.props.className === "home-keyword-editor__scroll")[0];
+  const editorFooter = nodes(editingTree, (item) => item.props.className === "home-keyword-editor__footer")[0];
+  assert.ok(editorScroll && editorFooter);
+  assert.equal(nodes(editorScroll, (item) => item.props.className === "home-keyword-editor__remove").length, 2);
+  assert.equal(nodes(editorFooter, (item) => item.props.className === "home-keyword-editor__add").length, 1);
+  assert.equal(nodes(editorFooter, (item) => item.props.className === "home-keyword-editor__cancel").length, 1);
+  assert.equal(nodes(editorFooter, (item) => item.props.className === "home-keyword-editor__save").length, 1);
   editingTree.props.onKeyDown({ key: "Escape", nativeEvent: { isComposing: false }, preventDefault() {} });
   const backToListTree = render();
   assert.equal(nodes(backToListTree, (item) => item.props.className === "home-keyword-editor").length, 0);
