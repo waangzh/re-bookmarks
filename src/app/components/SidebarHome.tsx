@@ -524,7 +524,7 @@ export function SidebarHome({ showAllTasks = false, compact = false }: { showAll
       <div className={`home-search-panel${queryText ? " home-search-panel--results" : ""}`}>
       <SearchKeywordDropdown query={query} onQueryChange={changeQuery} semanticIndex={semanticIndex} inputRef={searchRef}>
       {(inputProps) => (
-      <form className="home-search" role="search" onSubmit={(event) => { event.preventDefault(); window.location.hash = `/manage?search=${encodeURIComponent(query.trim() || "1")}`; }}>
+        <form className="home-search" role="search" onSubmit={(event) => { event.preventDefault(); window.location.hash = query.trim() ? `/manage?search=${encodeURIComponent(query.trim())}` : "/manage"; }}>
         <Search aria-hidden="true" />
         <input {...inputProps} value={query} onChange={(event) => changeQuery(event.target.value)} onKeyDown={(event) => {
           if (event.nativeEvent.isComposing) return;

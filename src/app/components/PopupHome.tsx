@@ -475,7 +475,7 @@ export function PopupHome() {
               role="search"
               onSubmit={(event) => {
                 event.preventDefault();
-                window.location.hash = `/manage?search=${encodeURIComponent(query.trim() || "1")}`;
+                window.location.hash = query.trim() ? `/manage?search=${encodeURIComponent(query.trim())}` : "/manage";
               }}
             >
               <Search aria-hidden="true" />

@@ -33,6 +33,8 @@ import {
   BrainCircuit,
   Zap,
   GripVertical,
+  List,
+  FolderTree,
 } from "lucide-react";
 import type { BookmarkImpressionMeta, BookmarkLinkHealthReport, BookmarkLinkHealthResult, BookmarkNode, BookmarkWhitelistEntry, PendingRecommendation } from "../types";
 import {
@@ -65,7 +67,7 @@ import { acceptRecommendation, acceptRecommendations, getRecommendationKind, get
 import { recordHabitFeedback } from "../services/habits";
 import { appendFolderImpression, getSemanticIndexCoverage, getSemanticIndexMap } from "../services/semanticIndex";
 import { backfillImpressions, getImpressionBackfillBatchSize, getMissingImpressionBookmarks, type ImpressionBackfillFailure, type ImpressionBackfillProgress } from "../services/impressionBackfill";
-import { getImpressionMatchIcon, isImpressionMatch, searchBookmarksByImpression } from "../services/impressionSearch";
+import { getImpressionMatchIcon, isImpressionMatch, parseUserImpressionQuery, searchBookmarksByImpression } from "../services/impressionSearch";
 import { useDeepImpressionSearch } from "../hooks/useDeepImpressionSearch";
 import { useDuplicateBookmarkIgnores, useLinkHealthBookmarkIgnores } from "../hooks/useDuplicateBookmarkIgnores";
 import {
@@ -91,6 +93,27 @@ import {
 
 type TaskMode = "unsorted" | "duplicate" | "invalid";
 type LinkHealthGroupKey = "broken" | "restricted" | "suspicious" | "temporary_failed";
+type SearchResultView = "list" | "tree";
+
+function createSearchHighlightPattern(query: string) {
+  const { rawQuery, tokens } = parseUserImpressionQuery(query);
+  if (!rawQuery) return null;
+  const terms = [...new Set([rawQuery, ...tokens])].sort((a, b) => b.length - a.length);
+  return new RegExp(`(${terms.map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi");
+}
+
+function highlightSearchText(value: string, pattern: RegExp | null) {
+  return pattern ? value.split(pattern).map((part, index) => index % 2
+    ? <mark key={index} className="bookmark-search-highlight">{part}</mark>
+    : part) : value;
+}
+
+function getMatchedUrlPreview(url: string, pattern: RegExp | null) {
+  const matchIndex = pattern ? url.search(pattern) : -1;
+  if (url.length <= 50 || matchIndex < 0) return url;
+  const start = Math.max(0, matchIndex - 24);
+  return `${start > 0 ? "…" : ""}${url.slice(start)}`;
+}
 
 type BookmarkFolderNode = {
   id?: string;
@@ -216,7 +239,7 @@ function BookmarkFavicon({
 function getTaskMode(searchParams: URLSearchParams): TaskMode | null {
   const task = searchParams.get("task");
   if (task === "unsorted" || task === "duplicate" || task === "invalid") return task;
-  return searchParams.get("search") === "duplicate" ? "duplicate" : null;
+  return null;
 }
 
 function formatScanTime(timestamp: number) {
@@ -269,18 +292,22 @@ export function ManageBookmarks() {
   const [folderSearch, setFolderSearch] = useState(() => {
     const value = searchParams.get("search") ?? "";
     return {
-      query: value === "1" || value === "duplicate" || searchParams.get("task") ? "" : value,
+      query: taskMode ? "" : value,
       collapsedFolderKeys: new Set<string>(),
+      view: "list" as SearchResultView,
     };
   });
-  const { query: searchQuery, collapsedFolderKeys: collapsedSearchFolderKeys } = folderSearch;
+  const { query: searchQuery, collapsedFolderKeys: collapsedSearchFolderKeys, view: searchResultView } = folderSearch;
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const hasSearchQuery = Boolean(searchQuery.trim());
   const setSearchQuery = useCallback((query: string) => {
     setFolderSearch((current) => query === current.query ? current : {
       query,
       collapsedFolderKeys: query.trim() === current.query.trim() ? current.collapsedFolderKeys : new Set<string>(),
+      view: query.trim() && current.query.trim() ? current.view : "list",
     });
   }, []);
+  const searchHighlightPattern = useMemo(() => createSearchHighlightPattern(searchQuery), [searchQuery]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({ title: "", url: "", path: "" });
   const [showAddForm, setShowAddForm] = useState(false);
@@ -563,8 +590,9 @@ export function ManageBookmarks() {
     state: deepSearchState,
     run: runDeepSearch,
     cancel: cancelDeepSearch,
+    reset: resetDeepSearch,
     hasResult: hasDeepResult,
-    running: deepSearchRunning,
+    running: deepSearchInProgress,
   } = useDeepImpressionSearch({
     bookmarks: searchableBookmarks,
     semanticIndexMap: semanticIndex,
@@ -572,7 +600,9 @@ export function ManageBookmarks() {
   });
 
   // 深度搜索结果只在搜索词未变化时生效，避免旧请求结果覆盖新输入。
-  const deepSearchActive = hasDeepResult && deepSearchState.query === searchQuery.trim();
+  const deepSearchIsCurrent = deepSearchState.query === searchQuery.trim();
+  const deepSearchActive = hasDeepResult && deepSearchIsCurrent;
+  const deepSearchRunning = deepSearchInProgress && deepSearchIsCurrent;
   const impressionResults = deepSearchActive
     ? deepSearchState.results ?? []
     : localImpressionResults;
@@ -587,6 +617,15 @@ export function ManageBookmarks() {
     const matchedIds = query ? new Set(impressionResults.map((result) => result.bookmark.id)) : null;
     return visibleTaskBookmarks.filter((bookmark) => !matchedIds || matchedIds.has(bookmark.id));
   }, [impressionResults, visibleTaskBookmarks, searchQuery]);
+
+  const rankedSearchBookmarks = useMemo(() => {
+    if (!hasSearchQuery || taskMode) return [];
+    const byId = new Map(filteredBookmarks.map((bookmark) => [bookmark.id, bookmark]));
+    return impressionResults.flatMap(({ bookmark }) => {
+      const current = byId.get(bookmark.id);
+      return current ? [current] : [];
+    });
+  }, [filteredBookmarks, hasSearchQuery, impressionResults, taskMode]);
 
   const semanticCoverage = useMemo(
     () => getSemanticIndexCoverage(bookmarks, semanticIndex),
@@ -780,7 +819,7 @@ export function ManageBookmarks() {
   }, [visibleManualTaskBookmarkIds]);
 
   useEffect(() => {
-    if (didApplyDefaultExpandedFolderRef.current) return;
+    if (hasSearchQuery || didApplyDefaultExpandedFolderRef.current) return;
 
     const defaultExpandedFolder = findDefaultExpandedRootFolder(folderTree);
     if (!defaultExpandedFolder) return;
@@ -792,7 +831,7 @@ export function ManageBookmarks() {
       next.add(defaultExpandedFolder.key);
       return next;
     });
-  }, [folderTree]);
+  }, [folderTree, hasSearchQuery]);
 
   useEffect(() => {
     const clearPendingTimer = () => {
@@ -1537,7 +1576,7 @@ export function ManageBookmarks() {
             ) : null}
           </span>
           <Folder className="bookmark-tree-row__folder-icon" />
-          <span className="bookmark-tree-row__title">{folder.title}</span>
+          <span className="bookmark-tree-row__title">{highlightSearchText(folder.title, searchHighlightPattern)}</span>
           <span className="bookmark-tree-row__count">{folder.count}</span>
         </button>
         {folder.id && (
@@ -1568,14 +1607,14 @@ export function ManageBookmarks() {
   const canDragBookmark = (bookmarkId: string) =>
     !busy && editingId !== bookmarkId && !whitelistIndex.protectedBookmarkIds.has(bookmarkId);
 
-  const renderBookmarkRow = (bookmark: BookmarkNode, depth: number) => (
+  const renderBookmarkRow = (bookmark: BookmarkNode, depth: number, flat = false) => (
     <div
       key={bookmark.id}
-      className={`bookmark-tree-row bookmark-tree-row--bookmark${canDragBookmark(bookmark.id) ? " bookmark-tree-row--draggable" : ""}${draggedBookmark?.id === bookmark.id ? " is-dragging" : ""}`}
+      className={`bookmark-tree-row bookmark-tree-row--bookmark${flat ? " bookmark-search-result" : ""}${!flat && canDragBookmark(bookmark.id) ? " bookmark-tree-row--draggable" : ""}${draggedBookmark?.id === bookmark.id ? " is-dragging" : ""}`}
       data-bookmark-id={bookmark.id}
       style={{ "--tree-depth": depth } as CSSProperties}
       onPointerDown={(event) => {
-        if (busy || editingId === bookmark.id || whitelistIndex.protectedBookmarkIds.has(bookmark.id) || event.button !== 0) return;
+        if (flat || !canDragBookmark(bookmark.id) || event.button !== 0) return;
         const target = event.target instanceof Element ? event.target : null;
         if (target?.closest("a,button,input,select,textarea")) return;
 
@@ -1620,27 +1659,41 @@ export function ManageBookmarks() {
         </div>
       ) : (
         <>
-          <span
+          {!flat && <span
             className={canDragBookmark(bookmark.id) ? "bookmark-tree-row__chevron bookmark-tree-row__grip" : "bookmark-tree-row__chevron"}
             title={canDragBookmark(bookmark.id) ? "按住拖拽到其他文件夹" : undefined}
           >
             {canDragBookmark(bookmark.id) ? <GripVertical aria-hidden="true" /> : null}
-          </span>
+          </span>}
           <BookmarkFavicon title={bookmark.title} url={bookmark.url} />
           <span className="bookmark-tree-row__content">
-            <span className="bookmark-tree-row__title" title={bookmark.title}>{bookmark.title}</span>
+            {flat && bookmark.url ? (
+              <a className="bookmark-tree-row__title bookmark-search-result__link" href={bookmark.url} target="_blank" rel="noopener noreferrer" title={bookmark.title}>
+                {highlightSearchText(bookmark.title || "未命名书签", searchHighlightPattern)}
+              </a>
+            ) : (
+              <span className="bookmark-tree-row__title" title={bookmark.title}>{highlightSearchText(bookmark.title, searchHighlightPattern)}</span>
+            )}
+            {flat && <span className="bookmark-search-result__path" title={bookmark.path.join(" / ") || "根目录"}>
+              {highlightSearchText(bookmark.path.join(" / ") || "根目录", searchHighlightPattern)}
+            </span>}
+            {hasSearchQuery && bookmark.url && (
+              impressionResultById.get(bookmark.id)?.matchType === "url" || bookmark.url.toLowerCase().includes(searchQuery.trim().toLowerCase())
+            ) && <span className="bookmark-search-result__url" title={bookmark.url}>
+              {highlightSearchText(getMatchedUrlPreview(bookmark.url, searchHighlightPattern), searchHighlightPattern)}
+            </span>}
             {(() => {
               const match = impressionResultById.get(bookmark.id);
               if (!match?.matchHint || !isImpressionMatch(match)) return null;
               return (
                 <span className="bookmark-tree-row__match" title={match.matchHint}>
-                  <span>{getImpressionMatchIcon(match)} {match.matchHint}</span>
+                  <span>{getImpressionMatchIcon(match)} {highlightSearchText(match.matchHint, searchHighlightPattern)}</span>
                   {match.healed && <i className="impression-healed-badge"><Zap aria-hidden="true" />已记住该印象</i>}
                 </span>
               );
             })()}
           </span>
-          {bookmark.url && (
+          {!flat && bookmark.url && (
             <a href={bookmark.url} target="_blank" rel="noopener noreferrer" className="extension-link-icon" aria-label="打开书签">
               <ExternalLink className="w-3 h-3" />
             </a>
@@ -2381,17 +2434,17 @@ export function ManageBookmarks() {
     return () => { backfillAbortRef.current?.abort(); };
   }, []);
 
-  // 搜索词变化时取消进行中的深度搜索，避免旧请求结果覆盖新列表。
+  // 搜索词变化时清理旧请求及反馈，避免旧状态出现在新结果中。
   useEffect(() => {
     const current = searchQuery.trim();
-    if (deepSearchState.query && deepSearchState.query !== current) cancelDeepSearch();
-  }, [cancelDeepSearch, deepSearchState.query, searchQuery]);
+    if (deepSearchState.query && deepSearchState.query !== current) resetDeepSearch();
+  }, [resetDeepSearch, deepSearchState.query, searchQuery]);
 
   const handleDeepSearch = async () => {
     const query = searchQuery.trim();
     if (!query || deepSearchRunning) return;
     if (!settings.provider.apiKey.trim() || !settings.provider.enabled) {
-      setMessage("使用“帮我找找”前，请先在设置中连接并授权 AI 服务。");
+      setMessage("使用 AI 查找前，请先在设置中连接并授权 AI 服务。");
       return;
     }
     // Firefox 要求权限请求保持在用户手势内，必须早于任何 await 存储读取。
@@ -2401,15 +2454,15 @@ export function ManageBookmarks() {
       setMessage(error instanceof Error ? error.message : "未授予网站访问权限");
       return;
     }
-    runDeepSearch(query);
+    if (searchInputRef.current?.value.trim() === query) runDeepSearch(query);
   };
 
   const emptyMessage = useMemo(() => {
     if (taskMode === "duplicate") return searchQuery.trim() ? "未找到匹配的重复链接" : "暂无重复链接";
-    if (searchQuery) {
+    if (hasSearchQuery) {
       if (deepSearchRunning) return "AI 正在根据描述查找书签…";
       if (deepSearchActive) return "AI 没有找到更匹配的书签，可换个说法再试";
-      return "未找到匹配的书签，可点击“帮我找找”或按 Alt + Enter 用 AI 查找";
+      return "未找到匹配的书签，可尝试 AI 查找";
     }
     if (taskMode === "unsorted") {
       return "暂无待整理书签";
@@ -2418,7 +2471,10 @@ export function ManageBookmarks() {
       return linkHealthReport ? "未发现需要复查的链接" : "尚未检测链接，点击开始检测后查看结果";
     }
     return "暂无书签";
-  }, [deepSearchActive, deepSearchRunning, linkHealthReport, pendingRecommendations.length, searchQuery, taskMode]);
+  }, [deepSearchActive, deepSearchRunning, hasSearchQuery, linkHealthReport, searchQuery, taskMode]);
+
+  const searchHasResults = taskMode === "duplicate" ? filteredDuplicateGroups.length > 0
+    : filteredBookmarks.length > 0 || (taskMode === "unsorted" && filteredPendingRecommendations.length > 0);
 
   return (
     <div className="extension-page">
@@ -2433,7 +2489,7 @@ export function ManageBookmarks() {
           )}
         </div>
 
-        {backfillFailures.length > 0 && (
+        {backfillFailures.length > 0 && !hasSearchQuery && (
           <details className="extension-section">
             <summary>上次用途识别：{backfillFailures.length} 个失败，查看原因</summary>
             <ul className="mt-2 space-y-2" style={{ overflowWrap: "anywhere" }}>
@@ -2550,10 +2606,10 @@ export function ManageBookmarks() {
 
         {taskMode !== "invalid" && (
           <div className="impression-search-bar">
-            <SearchKeywordDropdown className="manage-search-shell" query={searchQuery} onQueryChange={setSearchQuery} semanticIndex={semanticIndex}>
+            <SearchKeywordDropdown className="manage-search-shell" query={searchQuery} onQueryChange={setSearchQuery} semanticIndex={semanticIndex} inputRef={searchInputRef}>
             {(inputProps) => (
-            <div className="extension-search-field manage-bookmarks-search">
-              <Search className="extension-search-field__icon" />
+            <div className={`extension-search-field manage-bookmarks-search${searchQuery ? " manage-bookmarks-search--filled" : ""}`} role="search">
+              <Search className="extension-search-field__icon" aria-hidden="true" />
               <input
                 {...inputProps}
                 type="text"
@@ -2566,28 +2622,44 @@ export function ManageBookmarks() {
                     if (!event.repeat) void handleDeepSearch();
                   }
                 }}
-                placeholder={taskMode === "unsorted" ? "搜索当前列表…" : taskMode ? "在当前任务中搜索..." : "搜索标题、网址，或输入功能印象（如：视频网站、图片压缩）"}
+                placeholder={taskMode ? "搜索当前列表…" : "搜索标题、网址或用途"}
                 className="extension-control extension-control--search"
                 aria-label="搜索书签"
               />
+              {searchQuery && <button type="button" className="extension-icon-action manage-search-clear" aria-label="清除搜索" title="清除搜索" onClick={() => {
+                setSearchQuery("");
+                searchInputRef.current?.focus();
+              }}><X aria-hidden="true" /></button>}
             </div>
             )}
             </SearchKeywordDropdown>
-            {searchQuery.trim() && <button
-              type="button"
-              className="impression-search-bar__ai"
-              onClick={() => void handleDeepSearch()}
-              disabled={!searchQuery.trim() || deepSearchRunning}
-              title="用 AI 根据描述查找书签（Alt + Enter）"
-              aria-keyshortcuts="Alt+Enter"
-            >
-              <BrainCircuit aria-hidden="true" />
-              <span>{deepSearchRunning ? "查找中…" : "帮我找找"}</span>
-              {!deepSearchRunning && <kbd>Alt + Enter</kbd>}
-            </button>}
+            {hasSearchQuery && <div className="manage-search-toolbar">
+              {!taskMode && <p role="status" className="manage-search-toolbar__count">找到 <strong>{filteredBookmarks.length}</strong> 个书签</p>}
+              <div className="manage-search-toolbar__actions">
+                <button
+                  type="button"
+                  className={`impression-search-bar__ai${!searchHasResults && !deepSearchRunning ? " impression-search-bar__ai--prominent" : ""}`}
+                  onClick={() => void handleDeepSearch()}
+                  disabled={deepSearchRunning}
+                  title="用 AI 根据描述查找书签（Alt + Enter）"
+                  aria-keyshortcuts="Alt+Enter"
+                >
+                  {deepSearchRunning ? <Loader2 className="bookmark-task-panel__spin" aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
+                  {deepSearchRunning ? "查找中…" : "AI 查找"}
+                </button>
+                {!taskMode && searchHasResults && <div className="manage-search-view" role="group" aria-label="搜索结果视图">
+                  <button type="button" className="extension-icon-action" title="列表视图" aria-label="列表视图" aria-pressed={searchResultView === "list"} onClick={() => setFolderSearch((current) => ({ ...current, view: "list" }))}>
+                    <List aria-hidden="true" />
+                  </button>
+                  <button type="button" className="extension-icon-action" title="文件夹视图" aria-label="文件夹视图" aria-pressed={searchResultView === "tree"} onClick={() => setFolderSearch((current) => ({ ...current, view: "tree" }))}>
+                    <FolderTree aria-hidden="true" />
+                  </button>
+                </div>}
+              </div>
+            </div>}
           </div>
         )}
-        {taskMode !== "invalid" && searchQuery.trim() && (
+        {taskMode !== "invalid" && hasSearchQuery && deepSearchIsCurrent && (
           (deepSearchState.stage !== "idle" || deepSearchState.error) ? (
             <div
               className={`impression-deep-status impression-deep-status--${deepSearchState.error ? "error" : deepSearchState.stage}`}
@@ -2614,22 +2686,21 @@ export function ManageBookmarks() {
             </div>
           ) : null
         )}
-        {searchQuery && <button type="button" className="extension-text-button" onClick={() => setSearchQuery("")}>清除搜索</button>}
-        {taskMode !== "invalid" && taskMode !== "unsorted" && taskMode !== "duplicate" && (
+        {!taskMode && (!hasSearchQuery || backfillRunning) && (
           <div className={`impression-coverage${backfillRunning ? " impression-coverage--running" : ""}`} role="status">
-            <p className="impression-coverage__text">
+            {!hasSearchQuery && <p className="impression-coverage__text">
               <Sparkles className="impression-coverage__icon" aria-hidden="true" />
               <span>
                 用途索引覆盖 <span className="whitespace-nowrap"><strong>{semanticCoverage.indexed}</strong> / {semanticCoverage.total}</span>
               </span>
-            </p>
+            </p>}
             {backfillRunning ? (
               <div className="impression-backfill">
                 <div className="impression-backfill__head">
                   <span className="impression-backfill__status">
                     <Loader2 className="impression-backfill__spin" aria-hidden="true" />
                     <span>
-                      本次已处理 <span className="whitespace-nowrap">{backfillProgress.processed} / {backfillProgress.total}</span>
+                      {hasSearchQuery ? "正在补充用途 " : "本次已处理 "}<span className="whitespace-nowrap">{backfillProgress.processed} / {backfillProgress.total}</span>
                       {backfillProgress.failed > 0 && <span className="impression-backfill__failed whitespace-nowrap">（{backfillProgress.failed} 个失败）</span>}
                     </span>
                   </span>
@@ -2683,15 +2754,21 @@ export function ManageBookmarks() {
             {renderIgnoredBookmarks(ignoredDuplicateBookmarks, (bookmark) => void handleDuplicateIgnore([bookmark], false), busy)}
           </>
         ) : (
-          <section className="bookmark-tree-panel">
-            <div className="bookmark-tree-panel__head">
+          <section className="bookmark-tree-panel" aria-label={hasSearchQuery ? "搜索结果" : "书签目录"}>
+            {!hasSearchQuery && <div className="bookmark-tree-panel__head">
               <h3 className="bookmark-section-heading">
                 <Folder aria-hidden="true" />
-                文件夹
+                书签目录
               </h3>
-              <span>{filteredBookmarks.length}</span>
-            </div>
-            <div className="bookmark-tree">{renderFolderNode(folderTree)}</div>
+              <span>{filteredBookmarks.length} 个书签</span>
+            </div>}
+            {hasSearchQuery && !searchHasResults ? (
+              <div className="manage-search-empty" role="status">{emptyMessage}</div>
+            ) : hasSearchQuery && searchResultView === "list" ? (
+              <div className="bookmark-search-results">{rankedSearchBookmarks.map((bookmark) => renderBookmarkRow(bookmark, 0, true))}</div>
+            ) : (
+              <div className="bookmark-tree">{renderFolderNode(folderTree)}</div>
+            )}
           </section>
         )}
 
@@ -2723,7 +2800,7 @@ export function ManageBookmarks() {
           </section>
         )}
 
-        {taskMode !== "unsorted" && (taskMode === "duplicate" ? filteredDuplicateGroups.length === 0 : filteredBookmarks.length === 0) && (
+        {taskMode !== "unsorted" && (taskMode === "duplicate" ? filteredDuplicateGroups.length === 0 : filteredBookmarks.length === 0) && (taskMode || !hasSearchQuery) && (
           <div className="extension-empty extension-empty--compact">
             {taskMode === "duplicate" && !duplicateIgnores
               ? duplicateIgnoresError || "正在读取重复检测记录…"

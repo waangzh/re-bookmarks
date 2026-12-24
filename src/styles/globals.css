@@ -4717,16 +4717,89 @@ label.bookmark-task-row__label:has(input:enabled) {
 
 /* V2：搜索框 + AI 深度回忆入口 */
 .impression-search-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 18px;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin-bottom: 12px;
 }
 
 .impression-search-bar .manage-bookmarks-search {
-  flex: 1;
   min-width: 0;
   margin-bottom: 0;
+}
+
+.manage-bookmarks-search--filled .extension-control--search {
+  padding-right: 40px;
+}
+
+.manage-search-clear {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  width: 32px;
+  height: 32px;
+  color: var(--remarks-muted);
+  transform: translateY(-50%);
+}
+
+.manage-search-clear:hover {
+  transform: translateY(-50%);
+  color: var(--remarks-ink);
+}
+
+.manage-search-clear svg,
+.manage-search-view svg {
+  width: 16px;
+  height: 16px;
+}
+
+.manage-search-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.manage-search-toolbar__count {
+  margin: 0;
+  color: var(--remarks-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.manage-search-toolbar__count strong {
+  color: var(--remarks-ink);
+}
+
+.manage-search-toolbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+}
+
+.manage-search-view {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--remarks-line);
+  border-radius: var(--remarks-radius-control);
+  background: var(--remarks-surface);
+}
+
+.manage-search-view button {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--remarks-radius-inner);
+  color: var(--remarks-muted);
+}
+
+.manage-search-view button[aria-pressed="true"] {
+  background: var(--remarks-soft);
+  color: var(--remarks-blue);
 }
 
 .impression-search-bar__ai {
@@ -4734,11 +4807,11 @@ label.bookmark-task-row__label:has(input:enabled) {
   flex: 0 0 auto;
   align-items: center;
   gap: 5px;
-  min-height: 38px;
-  padding: 0 11px;
-  border: 1px solid var(--remarks-soft-border);
-  border-radius: 9px;
-  background: var(--remarks-surface-subtle);
+  min-height: 34px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--remarks-radius-control);
+  background: transparent;
   color: var(--remarks-blue);
   font-size: 13px;
   font-weight: 600;
@@ -4752,24 +4825,99 @@ label.bookmark-task-row__label:has(input:enabled) {
   height: 15px;
 }
 
-.impression-search-bar__ai kbd {
-  padding: 2px 4px;
-  border: 1px solid var(--remarks-soft-border);
-  border-radius: 4px;
-  background: var(--remarks-surface);
-  color: var(--remarks-blue-ink);
-  font-size: 10px;
-  font-weight: 500;
-}
-
 .impression-search-bar__ai:hover:not(:disabled) {
   border-color: var(--remarks-soft-border);
   background: var(--remarks-soft);
 }
 
+.impression-search-bar__ai--prominent,
+.impression-search-bar__ai--prominent:hover:not(:disabled) {
+  border-color: var(--remarks-soft-border);
+  background: var(--remarks-soft);
+}
+
+.impression-search-bar__ai--prominent:hover:not(:disabled) {
+  background: var(--remarks-soft-hover);
+}
+
+.impression-search-bar__ai:focus-visible {
+  outline: 2px solid var(--remarks-focus-ring);
+  outline-offset: 2px;
+}
+
 .impression-search-bar__ai:disabled {
   opacity: 0.55;
   cursor: default;
+}
+
+.bookmark-search-results .bookmark-search-result {
+  min-height: 52px;
+  padding: 6px 10px;
+  border-radius: 0;
+  gap: 8px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.bookmark-search-results .bookmark-search-result:first-child {
+  border-radius: var(--remarks-radius-panel) var(--remarks-radius-panel) 0 0;
+}
+
+.bookmark-search-results .bookmark-search-result:last-child {
+  border-radius: 0 0 var(--remarks-radius-panel) var(--remarks-radius-panel);
+}
+
+.bookmark-search-results .bookmark-search-result:only-child {
+  border-radius: var(--remarks-radius-panel);
+}
+
+.bookmark-search-result + .bookmark-search-result {
+  border-top: 1px solid var(--remarks-line-subtle);
+}
+
+.bookmark-search-result .bookmark-tree-row__content {
+  gap: 3px;
+  padding: 0;
+}
+
+.bookmark-search-result .bookmark-tree-row__title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+.bookmark-search-result__link:hover {
+  color: var(--remarks-blue);
+  text-decoration: underline;
+}
+
+.bookmark-search-result__path,
+.bookmark-search-result__url {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--remarks-muted);
+}
+
+.bookmark-search-highlight {
+  border-radius: 2px;
+  background: var(--remarks-soft);
+  color: var(--remarks-blue-ink);
+  font-weight: 600;
+}
+
+.manage-search-empty {
+  padding: 24px 12px;
+  color: var(--remarks-muted);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
 }
 
 /* 渐进式状态条：联想中 / 精筛中 / 完成 / 失败 */
@@ -4852,21 +5000,6 @@ label.bookmark-task-row__label:has(input:enabled) {
 .impression-healed-badge svg {
   width: 10px;
   height: 10px;
-}
-
-@media (max-width: 400px) {
-  .impression-search-bar {
-    flex-wrap: wrap;
-  }
-
-  .impression-search-bar__ai {
-    justify-content: center;
-    width: 100%;
-  }
-
-  .impression-search-bar__ai kbd {
-    display: none;
-  }
 }
 
 .bookmark-tree-row__count {

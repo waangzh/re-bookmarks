@@ -431,7 +431,7 @@ export function Report() {
         </section>
 
         {selectedMeta.kind !== "undo" && (
-          <Link to="/manage?search=1" className="extension-page__wide-secondary report-browse-action">
+          <Link to="/manage" className="extension-page__wide-secondary report-browse-action">
             <Search aria-hidden="true" />搜索书签 <ArrowRight aria-hidden="true" />
           </Link>
         )}
