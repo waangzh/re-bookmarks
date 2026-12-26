@@ -94,6 +94,7 @@ import {
 type TaskMode = "unsorted" | "duplicate" | "invalid";
 type LinkHealthGroupKey = "broken" | "restricted" | "suspicious" | "temporary_failed";
 type SearchResultView = "list" | "tree";
+const SEARCH_RESULT_BATCH_SIZE = 20;
 
 function createSearchHighlightPattern(query: string) {
   const { rawQuery, tokens } = parseUserImpressionQuery(query);
@@ -295,16 +296,20 @@ export function ManageBookmarks() {
       query: taskMode ? "" : value,
       collapsedFolderKeys: new Set<string>(),
       view: "list" as SearchResultView,
+      visibleResultLimit: SEARCH_RESULT_BATCH_SIZE,
     };
   });
-  const { query: searchQuery, collapsedFolderKeys: collapsedSearchFolderKeys, view: searchResultView } = folderSearch;
+  const { query: searchQuery, collapsedFolderKeys: collapsedSearchFolderKeys, view: searchResultView, visibleResultLimit } = folderSearch;
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchResultsRef = useRef<HTMLDivElement>(null);
+  const nextResultFocusRef = useRef<{ query: string; index: number } | null>(null);
   const hasSearchQuery = Boolean(searchQuery.trim());
   const setSearchQuery = useCallback((query: string) => {
     setFolderSearch((current) => query === current.query ? current : {
       query,
       collapsedFolderKeys: query.trim() === current.query.trim() ? current.collapsedFolderKeys : new Set<string>(),
       view: query.trim() && current.query.trim() ? current.view : "list",
+      visibleResultLimit: query.trim() === current.query.trim() ? current.visibleResultLimit : SEARCH_RESULT_BATCH_SIZE,
     });
   }, []);
   const searchHighlightPattern = useMemo(() => createSearchHighlightPattern(searchQuery), [searchQuery]);
@@ -626,6 +631,25 @@ export function ManageBookmarks() {
       return current ? [current] : [];
     });
   }, [filteredBookmarks, hasSearchQuery, impressionResults, taskMode]);
+  const visibleSearchBookmarks = rankedSearchBookmarks.slice(0, visibleResultLimit);
+  const nextSearchBatchCount = Math.min(SEARCH_RESULT_BATCH_SIZE, rankedSearchBookmarks.length - visibleSearchBookmarks.length);
+
+  const loadMoreSearchResults = () => {
+    nextResultFocusRef.current = { query: searchQuery.trim(), index: visibleSearchBookmarks.length };
+    setFolderSearch((current) => ({
+      ...current,
+      visibleResultLimit: Math.min(current.visibleResultLimit + SEARCH_RESULT_BATCH_SIZE, rankedSearchBookmarks.length),
+    }));
+  };
+
+  useEffect(() => {
+    const nextResult = nextResultFocusRef.current;
+    nextResultFocusRef.current = null;
+    if (!nextResult || nextResult.query !== searchQuery.trim()) return;
+    const row = searchResultsRef.current?.children.item(nextResult.index);
+    row?.querySelector<HTMLAnchorElement>(".bookmark-search-result__link")?.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: "nearest" });
+  }, [searchQuery, visibleResultLimit]);
 
   const semanticCoverage = useMemo(
     () => getSemanticIndexCoverage(bookmarks, semanticIndex),
@@ -2765,7 +2789,21 @@ export function ManageBookmarks() {
             {hasSearchQuery && !searchHasResults ? (
               <div className="manage-search-empty" role="status">{emptyMessage}</div>
             ) : hasSearchQuery && searchResultView === "list" ? (
-              <div className="bookmark-search-results">{rankedSearchBookmarks.map((bookmark) => renderBookmarkRow(bookmark, 0, true))}</div>
+              <>
+                <div ref={searchResultsRef} className="bookmark-search-results">
+                  {visibleSearchBookmarks.map((bookmark) => renderBookmarkRow(bookmark, 0, true))}
+                </div>
+                {rankedSearchBookmarks.length > SEARCH_RESULT_BATCH_SIZE && (
+                  <div className="bookmark-search-pagination">
+                    <span className="bookmark-search-pagination__count" role="status">已展示 {visibleSearchBookmarks.length} / {rankedSearchBookmarks.length} 条</span>
+                    {nextSearchBatchCount > 0 && (
+                      <button type="button" className="extension-text-button bookmark-search-pagination__more" onClick={loadMoreSearchResults}>
+                        加载更多（{nextSearchBatchCount}）
+                      </button>
+                    )}
+                  </div>
+                )}
+              </>
             ) : (
               <div className="bookmark-tree">{renderFolderNode(folderTree)}</div>
             )}

@@ -4871,6 +4871,44 @@ label.bookmark-task-row__label:has(input:enabled) {
   border-radius: var(--remarks-radius-panel);
 }
 
+.bookmark-search-results:has(+ .bookmark-search-pagination) .bookmark-search-result:last-child {
+  border-radius: 0;
+}
+
+.bookmark-search-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--remarks-line-subtle);
+  min-height: 44px;
+}
+
+.bookmark-search-pagination__count {
+  color: var(--remarks-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bookmark-search-pagination__count:only-child {
+  flex: 1;
+  text-align: center;
+}
+
+.bookmark-search-pagination__more {
+  min-height: 32px;
+  margin-inline-start: auto;
+  color: var(--remarks-blue);
+  font-weight: 600;
+}
+
+.bookmark-search-pagination__more:hover {
+  color: var(--remarks-blue);
+  background: var(--remarks-soft);
+}
+
 .bookmark-search-result + .bookmark-search-result {
   border-top: 1px solid var(--remarks-line-subtle);
 }
